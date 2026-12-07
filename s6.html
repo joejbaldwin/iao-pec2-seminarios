@@ -5,19 +5,20 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>S6 · IA explicable y auditoría</title>
 <meta name="description" content="PEC 2 · Seminario 06: explicabilidad (LIME, SHAP), sesgo, métricas de equidad, auditoría algorítmica. Resumen visual con test.">
-<script>try{var t=localStorage.getItem("pec2-theme");if(t)document.documentElement.setAttribute("data-theme",JSON.parse(t))}catch(e){}document.documentElement.classList.add("js")</script>
+<script>try{var d=document.documentElement,t=localStorage.getItem("pec2-theme"),l=localStorage.getItem("pec2-lang");if(t)d.setAttribute("data-theme",JSON.parse(t));if(l&&JSON.parse(l)==="en"){d.setAttribute("data-lang","en");d.lang="en"}}catch(e){}document.documentElement.classList.add("js")</script>
 <link rel="stylesheet" href="assets/site.css">
 <link rel="stylesheet" href="assets/s6.css">
 </head>
-<body data-sem="s6">
+<body data-sem="s6" data-title-en="S6 · Explainable AI and auditing">
 
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="index.html">PEC 2 · <span>Seminarios</span></a>
-    <nav class="tabs" id="tabs" aria-label="Seminarios"></nav>
+    <a class="brand" href="index.html">PEC 2 · <span><t-es>Seminarios</t-es><t-en>Seminars</t-en></span></a>
+    <nav class="tabs" id="tabs" aria-label="Seminarios" data-aria-en="Seminars"></nav>
     <div class="top-act">
-      <a class="btn sm" href="https://joejbaldwin.github.io/iao-pec2-quiz/" target="_blank" rel="noopener">Test PEC 2 ↗</a>
-      <button class="btn sm" id="theme" aria-label="Cambiar tema claro u oscuro">◐</button>
+      <a class="btn sm" href="https://joejbaldwin.github.io/iao-pec2-quiz/" target="_blank" rel="noopener"><t-es>Test <span class="xs-hide">PEC 2 </span>↗</t-es><t-en><span class="xs-hide">PEC 2 </span>Quiz ↗</t-en></a>
+      <button class="btn sm lang" id="lang" aria-label="Idioma / Language"><b class="lg-es">ES</b><b class="lg-en">EN</b></button>
+      <button class="btn sm" id="theme" aria-label="Cambiar tema claro u oscuro" data-aria-en="Toggle light or dark theme">◐</button>
     </div>
   </div>
   <div class="prog"><i id="prog"></i></div>
@@ -27,416 +28,417 @@
 
 <!-- ============ PORTADA ============ -->
 <section class="hero">
-  <div class="eyebrow">Seminario 06 · PEC 2</div>
-  <h1>IA explicable, transparencia y auditoría algorítmica</h1>
-  <p class="lead">Caso: un <b>Random Forest</b> puntúa solicitudes de crédito. ¿Por qué dio esa puntuación? ¿Trata igual a todos los grupos? ¿Cómo se audita?</p>
-  <div class="chips"><span class="chip">≈ 15 min</span><span class="chip">6 preguntas guía</span><span class="chip">25 preguntas tipo test</span></div>
-  <nav class="toc" aria-label="Secciones">
-    <a href="#explicar"><span>01</span>Explicar</a>
+  <div class="eyebrow"><t-es>Seminario 06 · PEC 2</t-es><t-en>Seminar 06 · PEC 2</t-en></div>
+  <h1><t-es>IA explicable, transparencia y auditoría algorítmica</t-es><t-en>Explainable AI, transparency and algorithmic auditing</t-en></h1>
+  <p class="lead"><t-es>Caso: un <b>Random Forest</b> puntúa solicitudes de crédito. ¿Por qué dio esa puntuación? ¿Trata igual a todos los grupos? ¿Cómo se audita?</t-es><t-en>Case: a <b>Random Forest</b> scores credit applications. Why did it give that score? Does it treat every group equally? How is it audited?</t-en></p>
+  <t-en><p class="muted" style="font-size:14px;margin:-4px 0 14px">The PEC is in Spanish, so key exam terms stay in Spanish in grey, e.g. balanced accuracy <i class="esx">exactitud balanceada</i>.</p></t-en>
+  <div class="chips"><span class="chip">≈ 15 min</span><span class="chip"><t-es>6 preguntas guía</t-es><t-en>6 guiding questions</t-en></span><span class="chip"><t-es>25 preguntas tipo test</t-es><t-en>25 multiple-choice questions</t-en></span></div>
+  <nav class="toc" aria-label="Secciones" data-aria-en="Sections">
+    <a href="#explicar"><span>01</span><t-es>Explicar</t-es><t-en>Explaining</t-en></a>
     <a href="#lime"><span>02</span>LIME</a>
     <a href="#shap"><span>03</span>SHAP</a>
     <a href="#comparar"><span>04</span>LIME vs SHAP</a>
-    <a href="#exactitud"><span>05</span>Exactitud</a>
-    <a href="#sesgo"><span>06</span>Sesgo</a>
-    <a href="#equidad"><span>07</span>Equidad</a>
-    <a href="#auditoria"><span>08</span>Auditoría</a>
-    <a href="#conexion"><span>09</span>Todo conectado</a>
-    <a href="#trampas"><span>10</span>Trampas</a>
-    <a href="#quiz"><span>11</span>Test</a>
+    <a href="#exactitud"><span>05</span><t-es>Exactitud</t-es><t-en>Accuracy</t-en></a>
+    <a href="#sesgo"><span>06</span><t-es>Sesgo</t-es><t-en>Bias</t-en></a>
+    <a href="#equidad"><span>07</span><t-es>Equidad</t-es><t-en>Fairness</t-en></a>
+    <a href="#auditoria"><span>08</span><t-es>Auditoría</t-es><t-en>Auditing</t-en></a>
+    <a href="#conexion"><span>09</span><t-es>Todo conectado</t-es><t-en>How it connects</t-en></a>
+    <a href="#trampas"><span>10</span><t-es>Trampas</t-es><t-en>Pitfalls</t-en></a>
+    <a href="#quiz"><span>11</span><t-es>Test</t-es><t-en>Quiz</t-en></a>
   </nav>
 </section>
 
 <div class="g2" style="margin-top:22px">
   <div class="card reveal essentials">
-    <h4>Lo esencial en 30 segundos</h4>
+    <h4><t-es>Lo esencial en 30 segundos</t-es><t-en>The essentials in 30 seconds</t-en></h4>
     <ol class="ess">
-      <li><b>Explicar no es demostrar.</b> LIME y SHAP describen cómo el modelo llega a una salida. No prueban causas ni garantizan equidad.</li>
-      <li><b>LIME aproxima, SHAP reparte.</b> LIME entrena un imitador local (hay que medir su fidelidad). SHAP reparte la salida exacta: <span class="math">f(x) = φ₀ + Σφᵢ</span>.</li>
-      <li><b>Quitar el atributo sensible no basta:</b> las variables proxy lo reconstruyen.</li>
-      <li><b>Cada métrica de equidad mide otra cosa</b> (aprobaciones vs errores). Pueden chocar y ninguna sola certifica que no hay discriminación.</li>
-      <li><b>Auditar = evidencias técnicas + documentación + supervisión humana.</b></li>
+      <li><t-es><b>Explicar no es demostrar.</b> LIME y SHAP describen cómo el modelo llega a una salida. No prueban causas ni garantizan equidad.</t-es><t-en><b>Explaining is not proving.</b> LIME and SHAP describe how the model reaches an output. They don't prove causes or guarantee fairness.</t-en></li>
+      <li><t-es><b>LIME aproxima, SHAP reparte.</b> LIME entrena un imitador local (hay que medir su fidelidad). SHAP reparte la salida exacta: <span class="math">f(x) = φ₀ + Σφᵢ</span>.</t-es><t-en><b>LIME approximates, SHAP shares out.</b> LIME trains a local imitator (you must measure its fidelity <i class="esx">fidelidad</i>). SHAP splits the exact output: <span class="math">f(x) = φ₀ + Σφᵢ</span>.</t-en></li>
+      <li><t-es><b>Quitar el atributo sensible no basta:</b> las variables proxy lo reconstruyen.</t-es><t-en><b>Removing the sensitive attribute isn't enough:</b> proxy variables rebuild it.</t-en></li>
+      <li><t-es><b>Cada métrica de equidad mide otra cosa</b> (aprobaciones vs errores). Pueden chocar y ninguna sola certifica que no hay discriminación.</t-es><t-en><b>Each fairness metric measures something different</b> (approvals vs errors). They can clash, and no single one certifies that there is no discrimination.</t-en></li>
+      <li><t-es><b>Auditar = evidencias técnicas + documentación + supervisión humana.</b></t-es><t-en><b>Auditing = technical evidence + documentation + human oversight</b> <i class="esx">supervisión humana</i>.</t-en></li>
     </ol>
   </div>
   <div class="card reveal" id="guia">
-    <h4>Preguntas guía del profesor</h4>
+    <h4><t-es>Preguntas guía del profesor</t-es><t-en>The professor's guiding questions</t-en></h4>
     <ol class="guide">
-      <li><span class="tag">P1</span> ¿Por qué importa la explicabilidad? Modelos interpretables vs explicaciones de modelos complejos. <a href="#explicar">01</a></li>
-      <li><span class="tag">P2</span> Explicar predicciones individuales y el comportamiento global: fundamentos y límites. <a href="#lime">02</a>–<a href="#comparar">04</a></li>
-      <li><span class="tag">P3</span> ¿Cómo aparecen los sesgos y cómo se detectan y reducen? <a href="#sesgo">06</a></li>
-      <li><span class="tag">P4</span> ¿Cómo se evalúa la equidad? Qué mide cada métrica y sus límites. <a href="#exactitud">05</a> <a href="#equidad">07</a></li>
-      <li><span class="tag">P5</span> ¿Qué es la auditoría algorítmica y qué hay que analizar? <a href="#auditoria">08</a></li>
-      <li><span class="tag">P6</span> Relación entre explicabilidad, transparencia, equidad, documentación y supervisión humana. <a href="#conexion">09</a></li>
+      <li><span class="tag">P1</span> <t-es>¿Por qué importa la explicabilidad? Modelos interpretables vs explicaciones de modelos complejos.</t-es><t-en>Why does explainability matter? Interpretable models vs explanations of complex models.</t-en> <a href="#explicar">01</a></li>
+      <li><span class="tag">P2</span> <t-es>Explicar predicciones individuales y el comportamiento global: fundamentos y límites.</t-es><t-en>Explaining individual predictions and global behaviour: foundations and limits.</t-en> <a href="#lime">02</a>–<a href="#comparar">04</a></li>
+      <li><span class="tag">P3</span> <t-es>¿Cómo aparecen los sesgos y cómo se detectan y reducen?</t-es><t-en>How do biases appear, and how are they detected and reduced?</t-en> <a href="#sesgo">06</a></li>
+      <li><span class="tag">P4</span> <t-es>¿Cómo se evalúa la equidad? Qué mide cada métrica y sus límites.</t-es><t-en>How is fairness evaluated? What each metric measures and its limits.</t-en> <a href="#exactitud">05</a> <a href="#equidad">07</a></li>
+      <li><span class="tag">P5</span> <t-es>¿Qué es la auditoría algorítmica y qué hay que analizar?</t-es><t-en>What is algorithmic auditing and what must be analysed?</t-en> <a href="#auditoria">08</a></li>
+      <li><span class="tag">P6</span> <t-es>Relación entre explicabilidad, transparencia, equidad, documentación y supervisión humana.</t-es><t-en>How explainability, transparency, fairness, documentation and human oversight relate.</t-en> <a href="#conexion">09</a></li>
     </ol>
   </div>
 </div>
 
 <!-- ============ 01 EXPLICAR ============ -->
 <section class="sec" id="explicar">
-  <header class="sec-h"><span class="sec-n">01</span><div><h2>¿Por qué explicar un modelo?</h2><div class="tags"><a class="tag" href="#guia">P1</a></div></div></header>
+  <header class="sec-h"><span class="sec-n">01</span><div><h2><t-es>¿Por qué explicar un modelo?</t-es><t-en>Why explain a model?</t-en></h2><div class="tags"><a class="tag" href="#guia">P1</a></div></div></header>
 
-  <p>En crédito, empleo o justicia la decisión afecta a personas. Hay que poder <b>justificar</b> una denegación, <b>detectar sesgos</b> aprendidos de los datos y <b>permitir que una persona revise</b> la decisión. Si no, el modelo es un riesgo operativo, reputacional y legal.</p>
+  <p><t-es>En crédito, empleo o justicia la decisión afecta a personas. Hay que poder <b>justificar</b> una denegación, <b>detectar sesgos</b> aprendidos de los datos y <b>permitir que una persona revise</b> la decisión. Si no, el modelo es un riesgo operativo, reputacional y legal.</t-es><t-en>In credit, employment or justice, the decision affects people. You must be able to <b>justify</b> a denial, <b>detect biases</b> learnt from the data and <b>let a person review</b> the decision. Otherwise the model is an operational, reputational and legal risk.</t-en></p>
 
   <div class="card reveal spectrum-card">
-    <div class="spec-ends"><span>Interpretable<small>se lee directamente</small></span><span>Caja negra<small>necesita explicación post hoc</small></span></div>
+    <div class="spec-ends"><span><t-es>Interpretable<small>se lee directamente</small></t-es><t-en>Interpretable<small>read directly</small></t-en></span><span><t-es>Caja negra<small>necesita explicación post hoc</small></t-es><t-en>Black box<small>needs a post hoc explanation</small></t-en></span></div>
     <div class="spec" id="spec">
       <div class="spec-bar"></div>
-      <div class="spec-m" style="--x:9%;--d:.1s"><i></i><span>Regresión logística pequeña</span></div>
-      <div class="spec-m" style="--x:33%;--d:.35s"><i></i><span>Árbol poco profundo</span></div>
+      <div class="spec-m" style="--x:9%;--d:.1s"><i></i><span><t-es>Regresión logística pequeña</t-es><t-en>Small logistic regression</t-en></span></div>
+      <div class="spec-m" style="--x:33%;--d:.35s"><i></i><span><t-es>Árbol poco profundo</t-es><t-en>Shallow tree</t-en></span></div>
       <div class="spec-m" style="--x:66%;--d:.6s"><i></i><span>Random Forest</span></div>
-      <div class="spec-m" style="--x:91%;--d:.85s"><i></i><span>Red neuronal profunda</span></div>
-      <div class="spec-brace"><span>LIME · SHAP · contrafácticos</span></div>
+      <div class="spec-m" style="--x:91%;--d:.85s"><i></i><span><t-es>Red neuronal profunda</t-es><t-en>Deep neural network</t-en></span></div>
+      <div class="spec-brace"><span><t-es>LIME · SHAP · contrafácticos</t-es><t-en>LIME · SHAP · counterfactuals</t-en></span></div>
     </div>
   </div>
 
   <div class="g2" style="margin-top:14px">
     <div class="card reveal">
-      <h4>Modelo interpretable <span class="muted">(intrínseco)</span></h4>
-      <p>Se entiende por su propia estructura: <b>coeficientes</b> (regresión logística) o <b>reglas</b> (árbol poco profundo). Ojo: deja de ser legible con muchas variables, interacciones o transformaciones.</p>
+      <h4><t-es>Modelo interpretable <span class="muted">(intrínseco)</span></t-es><t-en>Interpretable model <span class="muted">(intrinsic)</span></t-en></h4>
+      <p><t-es>Se entiende por su propia estructura: <b>coeficientes</b> (regresión logística) o <b>reglas</b> (árbol poco profundo). Ojo: deja de ser legible con muchas variables, interacciones o transformaciones.</t-es><t-en>Understood through its own structure: <b>coefficients</b> (logistic regression) or <b>rules</b> (shallow tree). Careful: it stops being readable with many variables, interactions or transformations.</t-en></p>
     </div>
     <div class="card reveal">
-      <h4>Explicación post hoc</h4>
-      <p>El modelo es complejo y se explica <b>una salida ya calculada</b> con otra técnica (LIME, SHAP, contrafácticos). La explicación es una capa añadida, no el modelo.</p>
+      <h4><t-es>Explicación post hoc</t-es><t-en>Post hoc explanation</t-en></h4>
+      <p><t-es>El modelo es complejo y se explica <b>una salida ya calculada</b> con otra técnica (LIME, SHAP, contrafácticos). La explicación es una capa añadida, no el modelo.</t-es><t-en>The model is complex, so <b>an output it has already produced</b> is explained with a separate technique (LIME, SHAP, counterfactuals). The explanation is an added layer, not the model itself.</t-en></p>
     </div>
   </div>
 
-  <div class="key reveal"><p><b>Dilema de la caja negra:</b> más complejo no siempre es mejor. La ganancia de rendimiento puede ser grande, pequeña o nula. Compáralo con un modelo interpretable bajo el mismo protocolo, y pesa también el coste de los errores y la necesidad de revisión.</p></div>
+  <div class="key reveal"><p><t-es><b>Dilema de la caja negra:</b> más complejo no siempre es mejor. La ganancia de rendimiento puede ser grande, pequeña o nula. Compáralo con un modelo interpretable bajo el mismo protocolo, y pesa también el coste de los errores y la necesidad de revisión.</t-es><t-en><b>The black-box dilemma:</b> more complex isn't always better. The performance gain can be large, small or zero. Compare it with an interpretable model under the same protocol, and also weigh the cost of errors and the need for review.</t-en></p></div>
 
-  <h3>Dos ejes para clasificar una explicación</h3>
+  <h3><t-es>Dos ejes para clasificar una explicación</t-es><t-en>Two axes for classifying an explanation</t-en></h3>
   <div class="g2 stagger">
     <div class="axis-card">
-      <div class="axis-pair"><b>Local</b><span>Un registro, una salida.<em>«¿Por qué denegaron a esta persona?»</em></span></div>
-      <div class="axis-pair"><b>Global</b><span>Patrones del modelo en una población.<em>«¿Qué variables pesan en general?»</em></span></div>
+      <div class="axis-pair"><b>Local</b><span><t-es>Un registro, una salida.<em>«¿Por qué denegaron a esta persona?»</em></t-es><t-en>One record, one output.<em>“Why was this person denied?”</em></t-en></span></div>
+      <div class="axis-pair"><b>Global</b><span><t-es>Patrones del modelo en una población.<em>«¿Qué variables pesan en general?»</em></t-es><t-en>The model's patterns across a population.<em>“Which variables matter overall?”</em></t-en></span></div>
     </div>
     <div class="axis-card">
-      <div class="axis-pair"><b>Agnóstica</b><span>Solo consulta predicciones; vale para cualquier modelo.<em>LIME</em></span></div>
-      <div class="axis-pair"><b>Específica</b><span>Usa la estructura interna del modelo.<em>TreeSHAP (árboles)</em></span></div>
+      <div class="axis-pair"><b><t-es>Agnóstica</t-es><t-en>Agnostic</t-en></b><span><t-es>Solo consulta predicciones; vale para cualquier modelo.<em>LIME</em></t-es><t-en>Only queries predictions; works for any model.<em>LIME</em></t-en></span></div>
+      <div class="axis-pair"><b><t-es>Específica</t-es><t-en>Specific</t-en></b><span><t-es>Usa la estructura interna del modelo.<em>TreeSHAP (árboles)</em></t-es><t-en>Uses the model's internal structure.<em>TreeSHAP (trees)</em></t-en></span></div>
     </div>
   </div>
-  <p class="muted" style="margin-top:12px"><b>Audiencia:</b> la persona afectada necesita una explicación comprensible y un canal para reclamar. El analista necesita saber qué salida se explica, con qué referencia y qué comprobaciones se hicieron.</p>
+  <p class="muted" style="margin-top:12px"><t-es><b>Audiencia:</b> la persona afectada necesita una explicación comprensible y un canal para reclamar. El analista necesita saber qué salida se explica, con qué referencia y qué comprobaciones se hicieron.</t-es><t-en><b>Audience:</b> the affected person needs an understandable explanation and a way to appeal. The analyst needs to know which output is being explained, against which baseline, and what checks were done.</t-en></p>
 
   <details class="card" style="margin-top:14px">
-    <summary>Repaso rápido: el modelo del caso</summary>
+    <summary><t-es>Repaso rápido: el modelo del caso</t-es><t-en>Quick recap: the model in the case</t-en></summary>
     <ul class="ticks">
-      <li><b>Random Forest:</b> muchos árboles; cada uno se entrena con una muestra <i>bootstrap</i> y, en cada división, mira un subconjunto aleatorio de variables. La puntuación final es la <b>media</b> de los árboles → difícil de leer a mano.</li>
-      <li>Sale una <b>puntuación favorable</b> entre 0 y 1. Un <b>umbral</b> (0,50) la convierte en decisión: ≥ 0,50 aprobar, &lt; 0,50 denegar.</li>
-      <li><code>max_depth=None</code>: sin límite de profundidad. El árbol crece mientras haya divisiones válidas y cada hoja tenga al menos 4 ejemplos (<code>min_samples_leaf=4</code>).</li>
-      <li>Se quitaron edad, sexo/estado civil y trabajador extranjero… pero otras variables pueden seguir asociadas a ellos (→ <a href="#sesgo">proxies</a>).</li>
+      <li><t-es><b>Random Forest:</b> muchos árboles; cada uno se entrena con una muestra <i>bootstrap</i> y, en cada división, mira un subconjunto aleatorio de variables. La puntuación final es la <b>media</b> de los árboles → difícil de leer a mano.</t-es><t-en><b>Random Forest:</b> many trees; each is trained on a <i>bootstrap</i> sample and, at each split, looks at a random subset of variables. The final score is the <b>average</b> of the trees → hard to read by hand.</t-en></li>
+      <li><t-es>Sale una <b>puntuación favorable</b> entre 0 y 1. Un <b>umbral</b> (0,50) la convierte en decisión: ≥ 0,50 aprobar, &lt; 0,50 denegar.</t-es><t-en>It outputs a <b>favourable score</b> between 0 and 1. A <b>threshold</b> <i class="esx">umbral</i> (0.50) turns it into a decision: ≥ 0.50 approve, &lt; 0.50 deny.</t-en></li>
+      <li><t-es><code>max_depth=None</code>: sin límite de profundidad. El árbol crece mientras haya divisiones válidas y cada hoja tenga al menos 4 ejemplos (<code>min_samples_leaf=4</code>).</t-es><t-en><code>max_depth=None</code>: no depth limit. The tree keeps growing while there are valid splits and every leaf has at least 4 examples (<code>min_samples_leaf=4</code>).</t-en></li>
+      <li><t-es>Se quitaron edad, sexo/estado civil y trabajador extranjero… pero otras variables pueden seguir asociadas a ellos (→ <a href="#sesgo">proxies</a>).</t-es><t-en>Age, sex/marital status and foreign worker were removed… but other variables can still be linked to them (→ <a href="#sesgo">proxies</a>).</t-en></li>
     </ul>
   </details>
 </section>
 
 <!-- ============ 02 LIME ============ -->
 <section class="sec" id="lime">
-  <header class="sec-h"><span class="sec-n">02</span><div><h2>LIME: un imitador local</h2><div class="tags"><a class="tag" href="#guia">P2</a><span class="tag">local · agnóstico</span></div></div></header>
+  <header class="sec-h"><span class="sec-n">02</span><div><h2><t-es>LIME: un imitador local</t-es><t-en>LIME: a local imitator</t-en></h2><div class="tags"><a class="tag" href="#guia">P2</a><span class="tag"><t-es>local · agnóstico</t-es><t-en>local · agnostic</t-en></span></div></div></header>
 
   <div class="acro stagger">
-    <div><b>L</b>ocal<span>explica un caso</span></div>
-    <div><b>I</b>nterpretable<span>pocas condiciones legibles</span></div>
-    <div><b>M</b>odel-agnostic <b>E</b>xplanations<span>solo pregunta al modelo</span></div>
+    <div><b>L</b>ocal<span><t-es>explica un caso</t-es><t-en>explains one case</t-en></span></div>
+    <div><b>I</b>nterpretable<span><t-es>pocas condiciones legibles</t-es><t-en>a few readable conditions</t-en></span></div>
+    <div><b>M</b>odel-agnostic <b>E</b>xplanations<span><t-es>solo pregunta al modelo</t-es><t-en>only queries the model</t-en></span></div>
   </div>
 
   <div class="card lime-card" id="lime-box">
-    <div class="lime-canvas"><canvas id="lime-cv" aria-label="Animación: LIME genera perturbaciones alrededor de un caso, las pondera por cercanía y ajusta una frontera lineal local"></canvas></div>
+    <div class="lime-canvas"><canvas id="lime-cv" aria-label="Animación: LIME genera perturbaciones alrededor de un caso, las pondera por cercanía y ajusta una frontera lineal local" data-aria-en="Animation: LIME generates perturbations around a case, weights them by proximity and fits a local linear boundary"></canvas></div>
     <ol class="lime-steps" id="lime-steps">
-      <li><b>1</b> Elige el caso <span class="math">x</span></li>
-      <li><b>2</b> Genera perturbaciones (variantes artificiales)</li>
-      <li><b>3</b> El modelo <span class="math">f</span> puntúa cada una</li>
-      <li><b>4</b> Pondera por cercanía a <span class="math">x</span> (<span class="math">πₓ</span>)</li>
-      <li><b>5</b> Ajusta un modelo lineal <span class="math">g</span> (sustituto)</li>
+      <li><b>1</b> <t-es>Elige el caso <span class="math">x</span></t-es><t-en>Pick the case <span class="math">x</span></t-en></li>
+      <li><b>2</b> <t-es>Genera perturbaciones (variantes artificiales)</t-es><t-en>Generate perturbations (artificial variants)</t-en></li>
+      <li><b>3</b> <t-es>El modelo <span class="math">f</span> puntúa cada una</t-es><t-en>The model <span class="math">f</span> scores each one</t-en></li>
+      <li><b>4</b> <t-es>Pondera por cercanía a <span class="math">x</span> (<span class="math">πₓ</span>)</t-es><t-en>Weight them by proximity to <span class="math">x</span> (<span class="math">πₓ</span>)</t-en></li>
+      <li><b>5</b> <t-es>Ajusta un modelo lineal <span class="math">g</span> (sustituto)</t-es><t-en>Fit a linear model <span class="math">g</span> (surrogate <i class="esx">sustituto</i>)</t-en></li>
     </ol>
     <div class="lime-foot">
-      <div class="legend"><span><i class="sw ok"></i>zona aprobar</span><span><i class="sw no"></i>zona denegar</span><span><i class="ln real"></i>frontera real de <span class="math">f</span></span><span><i class="ln g"></i>frontera de <span class="math">g</span></span></div>
-      <button class="btn sm" id="lime-play">↻ Repetir</button>
+      <div class="legend"><span><i class="sw ok"></i><t-es>zona aprobar</t-es><t-en>approve zone</t-en></span><span><i class="sw no"></i><t-es>zona denegar</t-es><t-en>deny zone</t-en></span><span><i class="ln real"></i><t-es>frontera real de <span class="math">f</span></t-es><t-en>true boundary of <span class="math">f</span></t-en></span><span><i class="ln g"></i><t-es>frontera de <span class="math">g</span></t-es><t-en>boundary of <span class="math">g</span></t-en></span></div>
+      <button class="btn sm" id="lime-play"><t-es>↻ Repetir</t-es><t-en>↻ Replay</t-en></button>
     </div>
   </div>
-  <p class="muted" style="font-size:14px;margin-top:8px">Fíjate: cerca de <span class="math">x</span> la línea imita bien la curva; lejos, no. Por eso la explicación es <b>local</b>.</p>
+  <p class="muted" style="font-size:14px;margin-top:8px"><t-es>Fíjate: cerca de <span class="math">x</span> la línea imita bien la curva; lejos, no. Por eso la explicación es <b>local</b>.</t-es><t-en>Notice: near <span class="math">x</span> the line imitates the curve well; further away, it doesn't. That's why the explanation is <b>local</b>.</t-en></p>
 
   <div class="card reveal">
     <div class="formula">g = argmin<sub>g</sub>&nbsp; L(f, g, πₓ) + Ω(g)</div>
-    <div class="formula-legend"><span><b>L</b> error de g imitando a f, ponderado por cercanía</span><span><b>πₓ</b> peso según proximidad a x</span><span><b>Ω</b> penaliza la complejidad</span></div>
+    <div class="formula-legend"><span><t-es><b>L</b> error de g imitando a f, ponderado por cercanía</t-es><t-en><b>L</b> error of g imitating f, weighted by proximity</t-en></span><span><t-es><b>πₓ</b> peso según proximidad a x</t-es><t-en><b>πₓ</b> weight based on closeness to x</t-en></span><span><t-es><b>Ω</b> penaliza la complejidad</t-es><t-en><b>Ω</b> penalises complexity</t-en></span></div>
   </div>
 
   <div class="g2" style="margin-top:14px">
     <div class="card reveal">
-      <h4>Cómo leer las barras</h4>
+      <h4><t-es>Cómo leer las barras</t-es><t-en>How to read the bars</t-en></h4>
       <ul class="ticks">
-        <li><b class="up">+</b> sube la puntuación favorable <b>del sustituto</b>; <b class="down">−</b> la baja.</li>
-        <li>Son pesos de <span class="math">g</span>, <b>no</b> del bosque, y <b>no</b> son causales.</li>
-        <li>«duración &gt; 24 meses» es una condición de la explicación, no una regla del banco.</li>
+        <li><t-es><b class="up">+</b> sube la puntuación favorable <b>del sustituto</b>; <b class="down">−</b> la baja.</t-es><t-en><b class="up">+</b> raises <b>the surrogate's</b> favourable score; <b class="down">−</b> lowers it.</t-en></li>
+        <li><t-es>Son pesos de <span class="math">g</span>, <b>no</b> del bosque, y <b>no</b> son causales.</t-es><t-en>They are weights of <span class="math">g</span>, <b>not</b> of the forest, and they are <b>not</b> causal.</t-en></li>
+        <li><t-es>«duración &gt; 24 meses» es una condición de la explicación, no una regla del banco.</t-es><t-en>“duration &gt; 24 months” is a condition of the explanation, not a bank rule.</t-en></li>
       </ul>
     </div>
     <div class="card reveal">
-      <h4>¿Es fiable? Mide su fidelidad</h4>
+      <h4><t-es>¿Es fiable? Mide su fidelidad</t-es><t-en>Is it reliable? Measure its fidelity</t-en></h4>
       <ul class="ticks">
-        <li><b>R² ponderado</b>: 1 = imita perfecto · 0 = no mejora predecir la media · &lt; 0 = peor.</li>
-        <li>Compara <span class="math">g(x)</span> con la salida real <span class="math">f(x)</span>.</li>
+        <li><t-es><b>R² ponderado</b>: 1 = imita perfecto · 0 = no mejora predecir la media · &lt; 0 = peor.</t-es><t-en><b>Weighted R²</b>: 1 = perfect imitation · 0 = no better than predicting the mean · &lt; 0 = worse.</t-en></li>
+        <li><t-es>Compara <span class="math">g(x)</span> con la salida real <span class="math">f(x)</span>.</t-es><t-en>Compare <span class="math">g(x)</span> with the real output <span class="math">f(x)</span>.</t-en></li>
       </ul>
     </div>
   </div>
 
-  <h3>Caso real: el sustituto cruza el umbral</h3>
+  <h3><t-es>Caso real: el sustituto cruza el umbral</t-es><t-en>Real case: the surrogate crosses the threshold</t-en></h3>
   <div class="card fid" id="fid">
     <div class="fid-track">
-      <div class="fid-zone no">Denegar</div><div class="fid-zone ok">Aprobar</div>
-      <div class="fid-thr"><span>umbral 0,50</span></div>
-      <div class="fid-pt forest"><b class="num">0,444</b><small>Bosque <span class="math">f(x)</span></small></div>
-      <div class="fid-pt lime"><b class="num">0,510</b><small>LIME <span class="math">g(x)</span></small></div>
-      <div class="fid-flash">¡cruza el umbral!</div>
+      <div class="fid-zone no"><t-es>Denegar</t-es><t-en>Deny</t-en></div><div class="fid-zone ok"><t-es>Aprobar</t-es><t-en>Approve</t-en></div>
+      <div class="fid-thr"><span><t-es>umbral 0,50</t-es><t-en>threshold 0.50</t-en></span></div>
+      <div class="fid-pt forest"><b class="num"><t-es>0,444</t-es><t-en>0.444</t-en></b><small><t-es>Bosque</t-es><t-en>Forest</t-en> <span class="math">f(x)</span></small></div>
+      <div class="fid-pt lime"><b class="num"><t-es>0,510</t-es><t-en>0.510</t-en></b><small>LIME <span class="math">g(x)</span></small></div>
+      <div class="fid-flash"><t-es>¡cruza el umbral!</t-es><t-en>crosses the threshold!</t-en></div>
     </div>
     <div class="r2">
-      <span>R² ponderado</span>
+      <span><t-es>R² ponderado</t-es><t-en>Weighted R²</t-en></span>
       <div class="r2-bar"><i></i></div>
-      <b class="num">0,422</b>
+      <b class="num"><t-es>0,422</t-es><t-en>0.422</t-en></b>
     </div>
   </div>
-  <div class="key reveal"><p><b>Si LIME y el modelo discrepan, manda el modelo.</b> La decisión es la del bosque (0,444 → denegar). El desacuerdo dice que el sustituto es poco fiel cerca de este caso: lee sus barras con cautela y contrasta con otro método.</p></div>
+  <div class="key reveal"><p><t-es><b>Si LIME y el modelo discrepan, manda el modelo.</b> La decisión es la del bosque (0,444 → denegar). El desacuerdo dice que el sustituto es poco fiel cerca de este caso: lee sus barras con cautela y contrasta con otro método.</t-es><t-en><b>If LIME and the model disagree, the model wins.</b> The decision is the forest's (0.444 → deny). The disagreement tells you the surrogate is unfaithful near this case: read its bars with caution and cross-check with another method.</t-en></p></div>
 
   <div class="warn reveal">
-    <p><b>Limitaciones de LIME</b></p>
+    <p><b><t-es>Limitaciones de LIME</t-es><t-en>Limitations of LIME</t-en></b></p>
     <ul class="ticks x">
-      <li>Las perturbaciones son artificiales: pueden crear combinaciones irreales (p. ej. importe y duración incoherentes).</li>
-      <li>Depende de cómo se representan las variables, de las muestras generadas y de la <b>semilla</b> → puede ser inestable.</li>
-      <li>Repetir semillas y comparar <span class="math">g(x)</span> con <span class="math">f(x)</span> ayuda, pero no demuestra que valga para toda la población.</li>
+      <li><t-es>Las perturbaciones son artificiales: pueden crear combinaciones irreales (p. ej. importe y duración incoherentes).</t-es><t-en>The perturbations are artificial: they can create unrealistic combinations (e.g. an amount and duration that don't fit together).</t-en></li>
+      <li><t-es>Depende de cómo se representan las variables, de las muestras generadas y de la <b>semilla</b> → puede ser inestable.</t-es><t-en>It depends on how variables are represented, on the samples generated and on the <b>random seed</b> <i class="esx">semilla</i> → it can be unstable.</t-en></li>
+      <li><t-es>Repetir semillas y comparar <span class="math">g(x)</span> con <span class="math">f(x)</span> ayuda, pero no demuestra que valga para toda la población.</t-es><t-en>Repeating seeds and comparing <span class="math">g(x)</span> with <span class="math">f(x)</span> helps, but doesn't prove it holds for the whole population.</t-en></li>
     </ul>
   </div>
 </section>
 
 <!-- ============ 03 SHAP ============ -->
 <section class="sec" id="shap">
-  <header class="sec-h"><span class="sec-n">03</span><div><h2>SHAP: repartir la puntuación</h2><div class="tags"><a class="tag" href="#guia">P2</a><span class="tag">local + global</span></div></div></header>
+  <header class="sec-h"><span class="sec-n">03</span><div><h2><t-es>SHAP: repartir la puntuación</t-es><t-en>SHAP: sharing out the score</t-en></h2><div class="tags"><a class="tag" href="#guia">P2</a><span class="tag">local + global</span></div></div></header>
 
   <div class="game reveal">
     <div class="game-icons" aria-hidden="true"><span>👥</span><span>→</span><span>🏆</span></div>
-    <p><b>Idea de la teoría de juegos cooperativos:</b> las variables son <b>jugadores</b> y la predicción es el <b>premio</b>. Los valores de Shapley reparten el premio según lo que aporta cada jugador.</p>
+    <p><t-es><b>Idea de la teoría de juegos cooperativos:</b> las variables son <b>jugadores</b> y la predicción es el <b>premio</b>. Los valores de Shapley reparten el premio según lo que aporta cada jugador.</t-es><t-en><b>An idea from cooperative game theory:</b> the variables are <b>players</b> and the prediction is the <b>prize</b>. Shapley values share out the prize according to what each player contributes.</t-en></p>
   </div>
 
   <div class="card reveal">
     <div class="formula big">f(x) = φ₀ + Σ φᵢ</div>
-    <div class="formula-legend"><span><b>φ₀</b> referencia (puntuación base)</span><span><b>φᵢ</b> aportación de la variable i en este caso</span><span><b>Σ</b> la suma reconstruye la salida exacta</span></div>
+    <div class="formula-legend"><span><t-es><b>φ₀</b> referencia (puntuación base)</t-es><t-en><b>φ₀</b> baseline <i class="esx">referencia</i>: the base score</t-en></span><span><t-es><b>φᵢ</b> aportación de la variable i en este caso</t-es><t-en><b>φᵢ</b> contribution of variable i in this case</t-en></span><span><t-es><b>Σ</b> la suma reconstruye la salida exacta</t-es><t-en><b>Σ</b> the sum rebuilds the exact output</t-en></span></div>
   </div>
 
-  <h3>Caso real: por qué se deniega la solicitud 529</h3>
+  <h3><t-es>Caso real: por qué se deniega la solicitud 529</t-es><t-en>Real case: why application 529 is denied</t-en></h3>
   <div class="card wf-card" id="wf-card">
-    <div class="wf-head"><span>Puntuación acumulada</span><b class="num" id="wf-run">0,700</b><button class="btn sm" id="wf-play">↻ Repetir</button></div>
+    <div class="wf-head"><span><t-es>Puntuación acumulada</t-es><t-en>Running score</t-en></span><b class="num" id="wf-run">0,700</b><button class="btn sm" id="wf-play"><t-es>↻ Repetir</t-es><t-en>↻ Replay</t-en></button></div>
     <div class="wf" id="wf"></div>
-    <div class="wf-result" id="wf-res"><span class="math">0,700 − 0,144 − 0,079 + 0,033 + 0,033 − 0,099 = 0,444</span> → por debajo de 0,50 → <b class="down">denegación simulada</b></div>
+    <div class="wf-result" id="wf-res"><t-es><span class="math">0,700 − 0,144 − 0,079 + 0,033 + 0,033 − 0,099 = 0,444</span> → por debajo de 0,50 → <b class="down">denegación simulada</b></t-es><t-en><span class="math">0.700 − 0.144 − 0.079 + 0.033 + 0.033 − 0.099 = 0.444</span> → below 0.50 → <b class="down">simulated denial</b></t-en></div>
   </div>
-  <p class="muted" style="font-size:14px;margin-top:8px">LIME destacó los mismos dos factores (cuenta corriente y duración), pero solo SHAP reconstruye la puntuación exacta.</p>
+  <p class="muted" style="font-size:14px;margin-top:8px"><t-es>LIME destacó los mismos dos factores (cuenta corriente y duración), pero solo SHAP reconstruye la puntuación exacta.</t-es><t-en>LIME highlighted the same two factors (current account and duration), but only SHAP rebuilds the exact score.</t-en></p>
 
   <div class="g2" style="margin-top:6px">
     <div class="card reveal">
-      <h4>Cómo se calcula (la idea)</h4>
-      <p>Para cada variable se compara la salida <b>con</b> y <b>sin</b> ella en todas las <b>coaliciones</b> (subconjuntos) de las demás, y se promedian esas diferencias con pesos de Shapley. No se reentrena el modelo.</p>
+      <h4><t-es>Cómo se calcula (la idea)</t-es><t-en>How it's calculated (the idea)</t-en></h4>
+      <p><t-es>Para cada variable se compara la salida <b>con</b> y <b>sin</b> ella en todas las <b>coaliciones</b> (subconjuntos) de las demás, y se promedian esas diferencias con pesos de Shapley. No se reentrena el modelo.</t-es><t-en>For each variable, compare the output <b>with</b> and <b>without</b> it across every <b>coalition</b> <i class="esx">coalición</i> (subset) of the other variables, then average those differences using Shapley weights. The model is not retrained.</t-en></p>
       <p class="muted math" style="font-size:15px">φᵢ = Σ<sub>S</sub> |S|!(m−|S|−1)!/m! · [v(S∪{i}) − v(S)]</p>
-      <p class="muted" style="font-size:13px">No hace falta calcularla: es una media ponderada de aportaciones marginales.</p>
+      <p class="muted" style="font-size:13px"><t-es>No hace falta calcularla: es una media ponderada de aportaciones marginales.</t-es><t-en>You don't need to calculate it: it's a weighted average of marginal contributions.</t-en></p>
     </div>
     <div class="card reveal">
       <h4>TreeSHAP</h4>
-      <p>Probar todas las coaliciones es carísimo. <b>TreeSHAP</b> aprovecha la estructura de los árboles para hacerlo de forma eficiente, y la suma <b>reconstruye exactamente</b> la salida del bosque (se puede comprobar en el código).</p>
-      <h4 style="margin-top:12px">Leer un valor</h4>
-      <p><b>φ = −0,144</b> en cuenta corriente → en la descomposición de <b>este</b> registro baja la puntuación 0,144 respecto a la referencia. <b>No</b> dice que cambiar esa variable produzca ese efecto.</p>
+      <p><t-es>Probar todas las coaliciones es carísimo. <b>TreeSHAP</b> aprovecha la estructura de los árboles para hacerlo de forma eficiente, y la suma <b>reconstruye exactamente</b> la salida del bosque (se puede comprobar en el código).</t-es><t-en>Trying every coalition is extremely expensive. <b>TreeSHAP</b> uses the structure of the trees to do it efficiently, and the sum <b>exactly rebuilds</b> the forest's output (you can check this in the code).</t-en></p>
+      <h4 style="margin-top:12px"><t-es>Leer un valor</t-es><t-en>Reading a value</t-en></h4>
+      <p><t-es><b>φ = −0,144</b> en cuenta corriente → en la descomposición de <b>este</b> registro baja la puntuación 0,144 respecto a la referencia. <b>No</b> dice que cambiar esa variable produzca ese efecto.</t-es><t-en><b>φ = −0.144</b> for current account → in the breakdown of <b>this</b> record, it lowers the score by 0.144 relative to the baseline. It does <b>not</b> say that changing that variable would produce that effect.</t-en></p>
     </div>
   </div>
 
-  <h3>De local a global: media de |φ|</h3>
+  <h3><t-es>De local a global: media de |φ|</t-es><t-en>From local to global: mean of |φ|</t-en></h3>
   <div class="card absdemo" id="absdemo">
-    <div class="seg" role="group" aria-label="Tipo de media">
-      <button class="btn sm on" data-m="signed">Media con signo</button>
-      <button class="btn sm" data-m="abs">Media de |φ|</button>
+    <div class="seg" role="group" aria-label="Tipo de media" data-aria-en="Type of mean">
+      <button class="btn sm on" data-m="signed"><t-es>Media con signo</t-es><t-en>Signed mean</t-en></button>
+      <button class="btn sm" data-m="abs"><t-es>Media de |φ|</t-es><t-en>Mean of |φ|</t-en></button>
     </div>
     <div class="ad">
-      <div class="ad-row"><span>Solicitud 1</span><div class="ad-track"><i class="ad-zero"></i><i class="ad-bar a"></i></div><b class="num ad-v1">−0,10</b></div>
-      <div class="ad-row"><span>Solicitud 2</span><div class="ad-track"><i class="ad-zero"></i><i class="ad-bar b"></i></div><b class="num">+0,10</b></div>
-      <div class="ad-row res"><span>Media</span><div class="ad-track"><i class="ad-zero"></i><i class="ad-bar r"></i></div><b class="num ad-res">0</b></div>
+      <div class="ad-row"><span><t-es>Solicitud 1</t-es><t-en>Application 1</t-en></span><div class="ad-track"><i class="ad-zero"></i><i class="ad-bar a"></i></div><b class="num ad-v1">−0,10</b></div>
+      <div class="ad-row"><span><t-es>Solicitud 2</t-es><t-en>Application 2</t-en></span><div class="ad-track"><i class="ad-zero"></i><i class="ad-bar b"></i></div><b class="num ad-v2">+0,10</b></div>
+      <div class="ad-row res"><span><t-es>Media</t-es><t-en>Mean</t-en></span><div class="ad-track"><i class="ad-zero"></i><i class="ad-bar r"></i></div><b class="num ad-res">0</b></div>
     </div>
-    <p class="ad-msg" id="ad-msg">Los signos se cancelan: parece que la variable no importa… pero movió las dos puntuaciones.</p>
+    <p class="ad-msg" id="ad-msg"></p>
   </div>
-  <div class="key reveal"><p><b>Importancia global</b> = media de |φ| sobre el conjunto de prueba. Mide <b>magnitud media</b>: no dirección, ni causalidad, ni equidad. Ej.: 0,089 en cuenta corriente = mueve la puntuación favorable <b>8,9 puntos de media</b> (no «8,9 % de aprobaciones»).</p></div>
+  <div class="key reveal"><p><t-es><b>Importancia global</b> = media de |φ| sobre el conjunto de prueba. Mide <b>magnitud media</b>: no dirección, ni causalidad, ni equidad. Ej.: 0,089 en cuenta corriente = mueve la puntuación favorable <b>8,9 puntos de media</b> (no «8,9 % de aprobaciones»).</t-es><t-en><b>Global importance</b> = mean of |φ| over the test set. It measures <b>average magnitude</b>: not direction, causality or fairness. E.g. 0.089 for current account = it moves the favourable score by <b>8.9 points on average</b> (not “8.9% of approvals”).</t-en></p></div>
 
   <div class="warn reveal">
-    <p><b>SHAP depende de:</b> la referencia φ₀ · cómo se tratan las variables ausentes y correlacionadas · la codificación. Con <i>one-hot</i>, cada categoría recibe su propio φ y se suman para dar una barra por variable: la suma se conserva, pero no es lo mismo que tratar el grupo como un único jugador.</p>
+    <p><t-es><b>SHAP depende de:</b> la referencia φ₀ · cómo se tratan las variables ausentes y correlacionadas · la codificación. Con <i>one-hot</i>, cada categoría recibe su propio φ y se suman para dar una barra por variable: la suma se conserva, pero no es lo mismo que tratar el grupo como un único jugador.</t-es><t-en><b>SHAP depends on:</b> the baseline φ₀ · how missing and correlated variables are handled · the encoding. With <i>one-hot</i> encoding, each category gets its own φ and they're added up into one bar per variable: the total is preserved, but it isn't the same as treating the group as a single player.</t-en></p>
   </div>
 </section>
 
 <!-- ============ 04 COMPARAR ============ -->
 <section class="sec" id="comparar">
-  <header class="sec-h"><span class="sec-n">04</span><div><h2>LIME vs SHAP (y otras técnicas)</h2><div class="tags"><a class="tag" href="#guia">P2</a></div></div></header>
+  <header class="sec-h"><span class="sec-n">04</span><div><h2><t-es>LIME vs SHAP (y otras técnicas)</t-es><t-en>LIME vs SHAP (and other techniques)</t-en></h2><div class="tags"><a class="tag" href="#guia">P2</a></div></div></header>
 
   <div class="card reveal t-wrap">
     <table class="t vs">
       <thead><tr><th></th><th>LIME</th><th>SHAP (TreeSHAP)</th></tr></thead>
       <tbody>
-        <tr><th>Qué hace</th><td>Entrena un modelo sencillo que <b>imita</b> al original cerca del caso</td><td><b>Reparte</b> la salida del propio modelo entre las variables</td></tr>
-        <tr><th>¿Exacto?</th><td><span class="pill no">No</span> g(x) puede ≠ f(x)</td><td><span class="pill ok">Sí</span> φ₀ + Σφᵢ = f(x)</td></tr>
-        <tr><th>Fidelidad</th><td>Hay que medirla: R², g(x) vs f(x)</td><td>Reconstrucción comprobable</td></tr>
-        <tr><th>Depende de</th><td>Perturbaciones, vecindario, semilla</td><td>Referencia φ₀, variables correlacionadas, codificación</td></tr>
-        <tr><th>Modelo</th><td>Agnóstico</td><td>TreeSHAP: específico de árboles</td></tr>
-        <tr><th>Global</th><td>No directamente</td><td>Sí: media de |φ|</td></tr>
+        <tr><th><t-es>Qué hace</t-es><t-en>What it does</t-en></th><td><t-es>Entrena un modelo sencillo que <b>imita</b> al original cerca del caso</t-es><t-en>Trains a simple model that <b>imitates</b> the original near the case</t-en></td><td><t-es><b>Reparte</b> la salida del propio modelo entre las variables</t-es><t-en><b>Shares out</b> the model's own output among the variables</t-en></td></tr>
+        <tr><th><t-es>¿Exacto?</t-es><t-en>Exact?</t-en></th><td><span class="pill no">No</span> <t-es>g(x) puede ≠ f(x)</t-es><t-en>g(x) may ≠ f(x)</t-en></td><td><span class="pill ok"><t-es>Sí</t-es><t-en>Yes</t-en></span> φ₀ + Σφᵢ = f(x)</td></tr>
+        <tr><th><t-es>Fidelidad</t-es><t-en>Fidelity</t-en></th><td><t-es>Hay que medirla: R², g(x) vs f(x)</t-es><t-en>Must be measured: R², g(x) vs f(x)</t-en></td><td><t-es>Reconstrucción comprobable</t-es><t-en>Reconstruction can be checked</t-en></td></tr>
+        <tr><th><t-es>Depende de</t-es><t-en>Depends on</t-en></th><td><t-es>Perturbaciones, vecindario, semilla</t-es><t-en>Perturbations, neighbourhood, seed</t-en></td><td><t-es>Referencia φ₀, variables correlacionadas, codificación</t-es><t-en>Baseline φ₀, correlated variables, encoding</t-en></td></tr>
+        <tr><th><t-es>Modelo</t-es><t-en>Model</t-en></th><td><t-es>Agnóstico</t-es><t-en>Agnostic</t-en></td><td><t-es>TreeSHAP: específico de árboles</t-es><t-en>TreeSHAP: specific to trees</t-en></td></tr>
+        <tr><th>Global</th><td><t-es>No directamente</t-es><t-en>Not directly</t-en></td><td><t-es>Sí: media de |φ|</t-es><t-en>Yes: mean of |φ|</t-en></td></tr>
       </tbody>
     </table>
-    <div class="vs-common"><b>En común:</b> ninguno demuestra causalidad, garantiza equidad ni sustituye una auditoría de errores y sesgos.</div>
+    <div class="vs-common"><t-es><b>En común:</b> ninguno demuestra causalidad, garantiza equidad ni sustituye una auditoría de errores y sesgos.</t-es><t-en><b>In common:</b> neither proves causality, guarantees fairness or replaces an audit of errors and biases.</t-en></div>
   </div>
 
-  <h3>Otras técnicas</h3>
+  <h3><t-es>Otras técnicas</t-es><t-en>Other techniques</t-en></h3>
   <div class="g3 stagger">
-    <div class="card mini"><h4>Contrafácticos</h4><p>El <b>cambio mínimo y factible</b> que cambiaría la decisión: «con otro importe y plazo coherentes, te aprobarían». Debe ser plausible y accionable. Útil para el afectado.</p></div>
-    <div class="card mini"><h4>Grad-CAM</h4><p>Para <b>imágenes</b>: resalta qué regiones usa una red convolucional para decidir.</p></div>
-    <div class="card mini"><h4>Sustitutos globales</h4><p>Reglas o un árbol que resumen <b>todo</b> el modelo de forma aproximada. También hay que medir su fidelidad.</p></div>
+    <div class="card mini"><h4><t-es>Contrafácticos</t-es><t-en>Counterfactuals</t-en></h4><p><t-es>El <b>cambio mínimo y factible</b> que cambiaría la decisión: «con otro importe y plazo coherentes, te aprobarían». Debe ser plausible y accionable. Útil para el afectado.</t-es><t-en>The <b>smallest feasible change</b> that would flip the decision: “with a different, consistent amount and term, you'd be approved”. It must be plausible and actionable. Useful for the affected person.</t-en></p></div>
+    <div class="card mini"><h4>Grad-CAM</h4><p><t-es>Para <b>imágenes</b>: resalta qué regiones usa una red convolucional para decidir.</t-es><t-en>For <b>images</b>: highlights which regions a convolutional network uses to decide.</t-en></p></div>
+    <div class="card mini"><h4><t-es>Sustitutos globales</t-es><t-en>Global surrogates</t-en></h4><p><t-es>Reglas o un árbol que resumen <b>todo</b> el modelo de forma aproximada. También hay que medir su fidelidad.</t-es><t-en>Rules or a tree that approximately summarise the <b>whole</b> model. Their fidelity must be measured too.</t-en></p></div>
   </div>
-  <p class="muted" style="margin-top:12px">Buenas prácticas con explicaciones post hoc: comprobar casos reales del conjunto de evaluación, repetir semillas y contrastar varios explicadores.</p>
+  <p class="muted" style="margin-top:12px"><t-es>Buenas prácticas con explicaciones post hoc: comprobar casos reales del conjunto de evaluación, repetir semillas y contrastar varios explicadores.</t-es><t-en>Good practice with post hoc explanations: check real cases from the evaluation set, repeat seeds and compare several explainers.</t-en></p>
 </section>
 
 <!-- ============ 05 EXACTITUD ============ -->
 <section class="sec" id="exactitud">
-  <header class="sec-h"><span class="sec-n">05</span><div><h2>La exactitud engaña</h2><div class="tags"><a class="tag" href="#guia">P4</a><a class="tag" href="#guia">P5</a></div></div></header>
+  <header class="sec-h"><span class="sec-n">05</span><div><h2><t-es>La exactitud engaña</t-es><t-en>Accuracy is misleading</t-en></h2><div class="tags"><a class="tag" href="#guia">P4</a><a class="tag" href="#guia">P5</a></div></div></header>
 
-  <p>Antes de comparar grupos, mira <b>qué errores</b> comete el modelo. 250 solicitudes de prueba: cada punto es una.</p>
+  <p><t-es>Antes de comparar grupos, mira <b>qué errores</b> comete el modelo. 250 solicitudes de prueba: cada punto es una.</t-es><t-en>Before comparing groups, look at <b>which errors</b> the model makes. 250 test applications: each dot is one.</t-en></p>
 
   <div class="card cm-card" id="cm-card">
     <div class="cm-top">
-      <div class="seg" role="group" aria-label="Estrategia">
+      <div class="seg" role="group" aria-label="Estrategia" data-aria-en="Strategy">
         <button class="btn sm on" data-mode="model">Random Forest</button>
-        <button class="btn sm" data-mode="all">Aprobar a todos</button>
+        <button class="btn sm" data-mode="all"><t-es>Aprobar a todos</t-es><t-en>Approve everyone</t-en></button>
       </div>
-      <div class="legend"><span><i class="dot-sw fav"></i>paga (Y=1)</span><span><i class="dot-sw unf"></i>impago (Y=0)</span></div>
+      <div class="legend"><span><i class="dot-sw fav"></i><t-es>paga (Y=1)</t-es><t-en>repays (Y=1)</t-en></span><span><i class="dot-sw unf"></i><t-es>impago (Y=0)</t-es><t-en>defaults (Y=0)</t-en></span></div>
     </div>
     <div class="cm" id="cm">
-      <div></div><div class="cm-colh">Aprobada</div><div class="cm-colh">Denegada</div>
-      <div class="cm-rowh">Real:<br><b>paga</b></div>
-      <div class="cm-cell good" id="cm-tp"><span class="cm-lab">VP<i> · acierto</i> <b class="num" data-c="tp"></b></span></div>
-      <div class="cm-cell bad1" id="cm-fn"><span class="cm-lab">FN<i> · cliente perdido</i> <b class="num" data-c="fn"></b></span></div>
-      <div class="cm-rowh">Real:<br><b>impago</b></div>
-      <div class="cm-cell bad2" id="cm-fp"><span class="cm-lab">FP ×5<i> · ¡impago!</i> <b class="num" data-c="fp"></b></span></div>
-      <div class="cm-cell good" id="cm-tn"><span class="cm-lab">VN<i> · riesgo evitado</i> <b class="num" data-c="tn"></b></span></div>
+      <div></div><div class="cm-colh"><t-es>Aprobada</t-es><t-en>Approved</t-en></div><div class="cm-colh"><t-es>Denegada</t-es><t-en>Denied</t-en></div>
+      <div class="cm-rowh"><t-es>Real:<br><b>paga</b></t-es><t-en>Actual:<br><b>repays</b></t-en></div>
+      <div class="cm-cell good" id="cm-tp"><span class="cm-lab"><t-es>VP<i> · acierto</i></t-es><t-en>TP<i> · correct</i></t-en> <b class="num" data-c="tp"></b></span></div>
+      <div class="cm-cell bad1" id="cm-fn"><span class="cm-lab"><t-es>FN<i> · cliente perdido</i></t-es><t-en>FN<i> · lost customer</i></t-en> <b class="num" data-c="fn"></b></span></div>
+      <div class="cm-rowh"><t-es>Real:<br><b>impago</b></t-es><t-en>Actual:<br><b>defaults</b></t-en></div>
+      <div class="cm-cell bad2" id="cm-fp"><span class="cm-lab"><t-es>FP ×5<i> · ¡impago!</i></t-es><t-en>FP ×5<i> · default!</i></t-en> <b class="num" data-c="fp"></b></span></div>
+      <div class="cm-cell good" id="cm-tn"><span class="cm-lab"><t-es>VN<i> · riesgo evitado</i></t-es><t-en>TN<i> · risk avoided</i></t-en> <b class="num" data-c="tn"></b></span></div>
     </div>
     <div class="metrics" id="cm-metrics">
-      <div class="met"><span>Exactitud</span><b class="num" data-m="acc"></b></div>
-      <div class="met"><span>Detecta a los que pagan</span><b class="num" data-m="r1"></b></div>
-      <div class="met hl"><span>Detecta los impagos</span><b class="num" data-m="r0"></b></div>
-      <div class="met"><span>Exactitud balanceada</span><b class="num" data-m="bal"></b></div>
-      <div class="met"><span>Coste (5·FP + FN)</span><b class="num" data-m="cost"></b></div>
+      <div class="met"><span><t-es>Exactitud</t-es><t-en>Accuracy</t-en></span><b class="num" data-m="acc"></b></div>
+      <div class="met"><span><t-es>Detecta a los que pagan</t-es><t-en>Catches those who repay</t-en></span><b class="num" data-m="r1"></b></div>
+      <div class="met hl"><span><t-es>Detecta los impagos</t-es><t-en>Catches the defaults</t-en></span><b class="num" data-m="r0"></b></div>
+      <div class="met"><span><t-es>Exactitud balanceada</t-es><t-en>Balanced accuracy</t-en></span><b class="num" data-m="bal"></b></div>
+      <div class="met"><span><t-es>Coste (5·FP + FN)</t-es><t-en>Cost (5·FP + FN)</t-en></span><b class="num" data-m="cost"></b></div>
     </div>
   </div>
 
   <div class="g2" style="margin-top:14px">
     <div class="card reveal">
-      <h4>Fórmulas</h4>
+      <h4><t-es>Fórmulas</t-es><t-en>Formulas</t-en></h4>
       <ul class="ticks">
-        <li><b>Exactitud</b> = aciertos / total</li>
-        <li><b>Recall de una clase</b> = aciertos en esa clase / total de esa clase</li>
-        <li><b>Exactitud balanceada</b> = media de los recall de las dos clases</li>
+        <li><t-es><b>Exactitud</b> = aciertos / total</t-es><t-en><b>Accuracy</b> <i class="esx">exactitud</i> = correct / total</t-en></li>
+        <li><t-es><b>Recall de una clase</b> = aciertos en esa clase / total de esa clase</t-es><t-en><b>Recall of a class</b> = correct in that class / total in that class</t-en></li>
+        <li><t-es><b>Exactitud balanceada</b> = media de los recall de las dos clases</t-es><t-en><b>Balanced accuracy</b> <i class="esx">exactitud balanceada</i> = mean of the two classes' recall</t-en></li>
       </ul>
     </div>
     <div class="card reveal">
-      <h4>Los errores no cuestan lo mismo</h4>
-      <p><b class="down">FP</b> = aprobar a quien no paga → se pierde el <b>capital</b>.<br><b>FN</b> = denegar a quien pagaría → coste de <b>oportunidad</b> (intereses, cliente).</p>
+      <h4><t-es>Los errores no cuestan lo mismo</t-es><t-en>Errors don't cost the same</t-en></h4>
+      <p><t-es><b class="down">FP</b> = aprobar a quien no paga → se pierde el <b>capital</b>.<br><b>FN</b> = denegar a quien pagaría → coste de <b>oportunidad</b> (intereses, cliente).</t-es><t-en><b class="down">FP</b> = approving someone who won't repay → the <b>capital</b> is lost.<br><b>FN</b> = denying someone who would repay → an <b>opportunity</b> cost (interest, the customer).</t-en></p>
     </div>
   </div>
-  <div class="key reveal"><p><b>76,4 % suena bien</b>, pero solo detecta el <b>36 %</b> de los impagos y apenas supera a «aprobar a todos» (70 %). El umbral debe elegirse mirando costes, equidad y supervisión, no solo la exactitud.</p></div>
+  <div class="key reveal"><p><t-es><b>76,4 % suena bien</b>, pero solo detecta el <b>36 %</b> de los impagos y apenas supera a «aprobar a todos» (70 %). El umbral debe elegirse mirando costes, equidad y supervisión, no solo la exactitud.</t-es><t-en><b>76.4% sounds good</b>, but it only catches <b>36%</b> of defaults and barely beats “approve everyone” (70%). The threshold should be chosen by looking at costs, fairness and oversight, not accuracy alone.</t-en></p></div>
 </section>
 
 <!-- ============ 06 SESGO ============ -->
 <section class="sec" id="sesgo">
-  <header class="sec-h"><span class="sec-n">06</span><div><h2>Sesgo: de dónde sale y cómo se reduce</h2><div class="tags"><a class="tag" href="#guia">P3</a></div></div></header>
+  <header class="sec-h"><span class="sec-n">06</span><div><h2><t-es>Sesgo: de dónde sale y cómo se reduce</t-es><t-en>Bias: where it comes from and how to reduce it</t-en></h2><div class="tags"><a class="tag" href="#guia">P3</a></div></div></header>
 
-  <h3 style="margin-top:0">De dónde sale</h3>
+  <h3 style="margin-top:0"><t-es>De dónde sale</t-es><t-en>Where it comes from</t-en></h3>
   <div class="g4 stagger">
-    <div class="card mini src"><span class="ico" aria-hidden="true">⟲</span><h4>Datos históricos</h4><p>El modelo aprende decisiones y desigualdades del pasado.</p></div>
-    <div class="card mini src"><span class="ico" aria-hidden="true">◔</span><h4>Representatividad</h4><p>Grupos poco representados; muestras pequeñas o antiguas que no se pueden extrapolar.</p></div>
-    <div class="card mini src"><span class="ico" aria-hidden="true">⇄</span><h4>Variables proxy</h4><p>Variables «neutras» correlacionadas con un atributo protegido.</p></div>
-    <div class="card mini src"><span class="ico" aria-hidden="true">!</span><h4>Calidad de datos</h4><p>Faltantes, errores, fugas de información (<i>data leakage</i>).</p></div>
+    <div class="card mini src"><span class="ico" aria-hidden="true">⟲</span><h4><t-es>Datos históricos</t-es><t-en>Historical data</t-en></h4><p><t-es>El modelo aprende decisiones y desigualdades del pasado.</t-es><t-en>The model learns past decisions and inequalities.</t-en></p></div>
+    <div class="card mini src"><span class="ico" aria-hidden="true">◔</span><h4><t-es>Representatividad</t-es><t-en>Representativeness</t-en></h4><p><t-es>Grupos poco representados; muestras pequeñas o antiguas que no se pueden extrapolar.</t-es><t-en>Under-represented groups; small or old samples that can't be extrapolated.</t-en></p></div>
+    <div class="card mini src"><span class="ico" aria-hidden="true">⇄</span><h4><t-es>Variables proxy</t-es><t-en>Proxy variables</t-en></h4><p><t-es>Variables «neutras» correlacionadas con un atributo protegido.</t-es><t-en>“Neutral” variables correlated with a protected attribute.</t-en></p></div>
+    <div class="card mini src"><span class="ico" aria-hidden="true">!</span><h4><t-es>Calidad de datos</t-es><t-en>Data quality</t-en></h4><p><t-es>Faltantes, errores, fugas de información (<i>data leakage</i>).</t-es><t-en>Missing values, errors, information leaks (<i>data leakage</i>).</t-en></p></div>
   </div>
 
   <div class="card proxy" id="proxy">
     <div class="px-step">
-      <small>1 · Quitas los atributos sensibles</small>
-      <div class="px-cols"><span class="px-c gone">Sexo</span><span class="px-c gone">Edad</span></div>
+      <small><t-es>1 · Quitas los atributos sensibles</t-es><t-en>1 · You remove the sensitive attributes</t-en></small>
+      <div class="px-cols"><span class="px-c gone"><t-es>Sexo</t-es><t-en>Sex</t-en></span><span class="px-c gone"><t-es>Edad</t-es><t-en>Age</t-en></span></div>
     </div>
     <div class="px-arrow" aria-hidden="true">→</div>
     <div class="px-step">
-      <small>2 · Pero quedan variables correlacionadas</small>
-      <div class="px-cols"><span class="px-c live">Vivienda</span><span class="px-c live">Historial laboral</span><span class="px-c live">Código postal</span></div>
+      <small><t-es>2 · Pero quedan variables correlacionadas</t-es><t-en>2 · But correlated variables remain</t-en></small>
+      <div class="px-cols"><span class="px-c live"><t-es>Vivienda</t-es><t-en>Housing</t-en></span><span class="px-c live"><t-es>Historial laboral</t-es><t-en>Employment history</t-en></span><span class="px-c live"><t-es>Código postal</t-es><t-en>Postcode</t-en></span></div>
     </div>
     <div class="px-arrow" aria-hidden="true">→</div>
     <div class="px-step">
-      <small>3 · El modelo reconstruye el patrón</small>
-      <div class="px-ghost">Sexo / Edad<span>(implícitos)</span></div>
+      <small><t-es>3 · El modelo reconstruye el patrón</t-es><t-en>3 · The model rebuilds the pattern</t-en></small>
+      <div class="px-ghost"><t-es>Sexo / Edad<span>(implícitos)</span></t-es><t-en>Sex / Age<span>(implicit)</span></t-en></div>
     </div>
   </div>
 
   <div class="g2" style="margin-top:14px">
     <div class="card reveal">
-      <h4>Cómo se detecta</h4>
+      <h4><t-es>Cómo se detecta</t-es><t-en>How it's detected</t-en></h4>
       <ul class="ticks">
-        <li><b>Auditoría de datos:</b> desequilibrios entre grupos y posibles proxies.</li>
-        <li><b>Métricas por grupo:</b> tasas de aprobación y de error desagregadas (<a href="#equidad">07</a>).</li>
-        <li><b>XAI global:</b> ¿el modelo se apoya en variables sospechosas? Una φ alta orienta, pero no prueba que sea proxy.</li>
+        <li><t-es><b>Auditoría de datos:</b> desequilibrios entre grupos y posibles proxies.</t-es><t-en><b>Data audit:</b> imbalances between groups and possible proxies.</t-en></li>
+        <li><t-es><b>Métricas por grupo:</b> tasas de aprobación y de error desagregadas (<a href="#equidad">07</a>).</t-es><t-en><b>Per-group metrics:</b> approval and error rates broken down by group (<a href="#equidad">07</a>).</t-en></li>
+        <li><t-es><b>XAI global:</b> ¿el modelo se apoya en variables sospechosas? Una φ alta orienta, pero no prueba que sea proxy.</t-es><t-en><b>Global XAI:</b> does the model lean on suspicious variables? A high φ is a pointer, but doesn't prove the variable is a proxy.</t-en></li>
       </ul>
     </div>
     <div class="card reveal">
-      <h4>Cómo se reduce</h4>
+      <h4><t-es>Cómo se reduce</t-es><t-en>How it's reduced</t-en></h4>
       <div class="pipe">
-        <span class="pn">Datos</span>
+        <span class="pn"><t-es>Datos</t-es><t-en>Data</t-en></span>
         <span class="pi pre">PRE<br><small>Reweighing</small></span>
-        <span class="pn">Modelo</span>
-        <span class="pi post">POST<br><small>Umbrales</small></span>
-        <span class="pn">Decisión</span>
+        <span class="pn"><t-es>Modelo</t-es><t-en>Model</t-en></span>
+        <span class="pi post">POST<br><small><t-es>Umbrales</t-es><t-en>Thresholds</t-en></small></span>
+        <span class="pn"><t-es>Decisión</t-es><t-en>Decision</t-en></span>
       </div>
       <ul class="ticks" style="margin-top:10px">
-        <li><b>Pre-procesamiento (Reweighing):</b> cambia los <b>pesos</b> de los ejemplos de entrenamiento para debilitar la asociación atributo sensible–etiqueta. No cambia los valores.</li>
-        <li><b>Post-procesamiento (optimización de umbrales):</b> no toca el modelo; ajusta el <b>umbral de cada grupo</b> bajo una restricción de equidad (p. ej. Equalized Odds).</li>
+        <li><t-es><b>Pre-procesamiento (Reweighing):</b> cambia los <b>pesos</b> de los ejemplos de entrenamiento para debilitar la asociación atributo sensible–etiqueta. No cambia los valores.</t-es><t-en><b>Pre-processing (Reweighing):</b> changes the <b>weights</b> of the training examples to weaken the link between sensitive attribute and label. It doesn't change the values.</t-en></li>
+        <li><t-es><b>Post-procesamiento (optimización de umbrales):</b> no toca el modelo; ajusta el <b>umbral de cada grupo</b> bajo una restricción de equidad (p. ej. Equalized Odds).</t-es><t-en><b>Post-processing (threshold optimisation):</b> leaves the model alone; it adjusts <b>each group's threshold</b> under a fairness constraint (e.g. Equalized Odds).</t-en></li>
       </ul>
     </div>
   </div>
-  <div class="warn reveal"><p><b>Compromiso equidad–rendimiento:</b> en el caso, mitigar mejoró las métricas de equidad a costa de algo de exactitud. Hay que evaluar el compromiso y justificarlo según el contexto. Herramientas como Fairlearn o AIF360 miden y mitigan, pero no deciden qué es justo.</p></div>
+  <div class="warn reveal"><p><t-es><b>Compromiso equidad–rendimiento:</b> en el caso, mitigar mejoró las métricas de equidad a costa de algo de exactitud. Hay que evaluar el compromiso y justificarlo según el contexto. Herramientas como Fairlearn o AIF360 miden y mitigan, pero no deciden qué es justo.</t-es><t-en><b>Fairness–performance trade-off:</b> in the case, mitigation improved the fairness metrics at the cost of some accuracy. The trade-off has to be assessed and justified for the context. Tools such as Fairlearn or AIF360 measure and mitigate, but they don't decide what is fair.</t-en></p></div>
 </section>
 
 <!-- ============ 07 EQUIDAD ============ -->
 <section class="sec" id="equidad">
-  <header class="sec-h"><span class="sec-n">07</span><div><h2>¿Cómo se mide la equidad?</h2><div class="tags"><a class="tag" href="#guia">P4</a></div></div></header>
+  <header class="sec-h"><span class="sec-n">07</span><div><h2><t-es>¿Cómo se mide la equidad?</t-es><t-en>How is fairness measured?</t-en></h2><div class="tags"><a class="tag" href="#guia">P4</a></div></div></header>
 
-  <div class="notation reveal"><span><b class="math">A</b> grupo (atributo protegido)</span><span><b class="math">Y</b> realidad: 1 = devuelve</span><span><b class="math">Ŷ</b> decisión: 1 = aprobado</span></div>
+  <div class="notation reveal"><span><b class="math">A</b> <t-es>grupo (atributo protegido)</t-es><t-en>group (protected attribute)</t-en></span><span><b class="math">Y</b> <t-es>realidad: 1 = devuelve</t-es><t-en>reality: 1 = repays</t-en></span><span><b class="math">Ŷ</b> <t-es>decisión: 1 = aprobado</t-es><t-en>decision: 1 = approved</t-en></span></div>
 
   <div class="g3 stagger" style="margin-top:12px">
     <div class="card metric">
-      <h4>Paridad demográfica</h4>
+      <h4><t-es>Paridad demográfica</t-es><t-en>Demographic parity</t-en></h4>
       <div class="mf math">P(Ŷ=1 | A=0) = P(Ŷ=1 | A=1)</div>
-      <p><b>Mira:</b> tasas de <b>aprobación</b>. Ignora Y.</p>
-      <p class="muted"><b>Límite:</b> si la solvencia real difiere entre grupos, forzarla baja la exactitud.</p>
+      <p><t-es><b>Mira:</b> tasas de <b>aprobación</b>. Ignora Y.</t-es><t-en><b>Looks at:</b> <b>approval</b> rates. Ignores Y.</t-en></p>
+      <p class="muted"><t-es><b>Límite:</b> si la solvencia real difiere entre grupos, forzarla baja la exactitud.</t-es><t-en><b>Limit:</b> if real creditworthiness differs between groups, forcing it lowers accuracy.</t-en></p>
     </div>
     <div class="card metric">
       <h4>Equalized Odds</h4>
-      <div class="mf math">TPR<sub>A</sub> = TPR<sub>B</sub> y FPR<sub>A</sub> = FPR<sub>B</sub></div>
-      <p><b>Mira:</b> tasas de <b>error</b>, respetando la realidad Y.</p>
-      <p class="muted">Solo TPR → <b>Equal Opportunity</b>.</p>
+      <div class="mf math">TPR<sub>A</sub> = TPR<sub>B</sub> <t-es>y</t-es><t-en>and</t-en> FPR<sub>A</sub> = FPR<sub>B</sub></div>
+      <p><t-es><b>Mira:</b> tasas de <b>error</b>, respetando la realidad Y.</t-es><t-en><b>Looks at:</b> <b>error</b> rates, taking reality Y into account.</t-en></p>
+      <p class="muted"><t-es>Solo TPR → <b>Equal Opportunity</b>.</t-es><t-en>TPR only → <b>Equal Opportunity</b>.</t-en></p>
     </div>
     <div class="card metric">
       <h4>Disparate Impact</h4>
-      <div class="mf math">DI = aprob. desfavorecido / aprob. favorecido</div>
-      <p>≈ 1: parecidas. <b>&lt; 0,8</b>: señal orientativa para investigar.</p>
-      <p class="muted"><b>No</b> es prueba de discriminación.</p>
+      <div class="mf math"><t-es>DI = aprob. desfavorecido / aprob. favorecido</t-es><t-en>DI = approval rate<sub>disadvantaged</sub> / approval rate<sub>advantaged</sub></t-en></div>
+      <p><t-es>≈ 1: parecidas. <b>&lt; 0,8</b>: señal orientativa para investigar.</t-es><t-en>≈ 1: similar. <b>&lt; 0.8</b>: a warning sign worth investigating.</t-en></p>
+      <p class="muted"><t-es><b>No</b> es prueba de discriminación.</t-es><t-en>It is <b>not</b> proof of discrimination.</t-en></p>
     </div>
   </div>
-  <p class="muted" style="font-size:14px;margin-top:10px"><b>TPR</b> = aprobados entre los que sí pagan · <b>FPR</b> = aprobados entre los que no pagan.</p>
+  <p class="muted" style="font-size:14px;margin-top:10px"><t-es><b>TPR</b> = aprobados entre los que sí pagan · <b>FPR</b> = aprobados entre los que no pagan.</t-es><t-en><b>TPR</b> = share approved among those who do repay · <b>FPR</b> = share approved among those who don't.</t-en></p>
 
-  <h3>Laboratorio: las métricas chocan</h3>
+  <h3><t-es>Laboratorio: las métricas chocan</t-es><t-en>Lab: the metrics clash</t-en></h3>
   <div class="card lab" id="lab">
-    <div class="seg lab-sc" role="group" aria-label="Escenario">
-      <button class="btn sm on" data-s="0">① Clasificador perfecto</button>
-      <button class="btn sm" data-s="1">② Forzar paridad</button>
-      <button class="btn sm" data-s="2">③ Igual TPR, distinto FPR</button>
+    <div class="seg lab-sc" role="group" aria-label="Escenario" data-aria-en="Scenario">
+      <button class="btn sm on" data-s="0"><t-es>① Clasificador perfecto</t-es><t-en>① Perfect classifier</t-en></button>
+      <button class="btn sm" data-s="1"><t-es>② Forzar paridad</t-es><t-en>② Force parity</t-en></button>
+      <button class="btn sm" data-s="2"><t-es>③ Igual TPR, distinto FPR</t-es><t-en>③ Same TPR, different FPR</t-en></button>
     </div>
-    <div class="legend" style="margin-top:10px"><span><i class="dot-sw fav"></i>paga (Y=1)</span><span><i class="dot-sw unf"></i>impago (Y=0)</span></div>
+    <div class="legend" style="margin-top:10px"><span><i class="dot-sw fav"></i><t-es>paga (Y=1)</t-es><t-en>repays (Y=1)</t-en></span><span><i class="dot-sw unf"></i><t-es>impago (Y=0)</t-es><t-en>defaults (Y=0)</t-en></span></div>
     <div class="lab-groups">
-      <div class="lab-g"><div class="lab-gh">Grupo A <small>favorecido · 7 pagan, 3 no</small></div>
-        <div class="lab-zones"><div class="zone ap"><small>Aprobados</small><div class="zp" id="za-ap"></div></div><div class="zone de"><small>Denegados</small><div class="zp" id="za-de"></div></div></div></div>
-      <div class="lab-g"><div class="lab-gh">Grupo B <small>desfavorecido · 4 pagan, 6 no</small></div>
-        <div class="lab-zones"><div class="zone ap"><small>Aprobados</small><div class="zp" id="zb-ap"></div></div><div class="zone de"><small>Denegados</small><div class="zp" id="zb-de"></div></div></div></div>
+      <div class="lab-g"><div class="lab-gh"><t-es>Grupo A <small>favorecido · 7 pagan, 3 no</small></t-es><t-en>Group A <small>advantaged · 7 repay, 3 don't</small></t-en></div>
+        <div class="lab-zones"><div class="zone ap"><small><t-es>Aprobados</t-es><t-en>Approved</t-en></small><div class="zp" id="za-ap"></div></div><div class="zone de"><small><t-es>Denegados</t-es><t-en>Denied</t-en></small><div class="zp" id="za-de"></div></div></div></div>
+      <div class="lab-g"><div class="lab-gh"><t-es>Grupo B <small>desfavorecido · 4 pagan, 6 no</small></t-es><t-en>Group B <small>disadvantaged · 4 repay, 6 don't</small></t-en></div>
+        <div class="lab-zones"><div class="zone ap"><small><t-es>Aprobados</t-es><t-en>Approved</t-en></small><div class="zp" id="zb-ap"></div></div><div class="zone de"><small><t-es>Denegados</t-es><t-en>Denied</t-en></small><div class="zp" id="zb-de"></div></div></div></div>
     </div>
     <div class="t-wrap"><table class="t lab-t">
-      <thead><tr><th></th><th>Grupo A</th><th>Grupo B</th></tr></thead>
+      <thead><tr><th></th><th><t-es>Grupo A</t-es><t-en>Group A</t-en></th><th><t-es>Grupo B</t-es><t-en>Group B</t-en></th></tr></thead>
       <tbody>
-        <tr><th>Tasa de aprobación</th><td class="num" id="l-ra"></td><td class="num" id="l-rb"></td></tr>
+        <tr><th><t-es>Tasa de aprobación</t-es><t-en>Approval rate</t-en></th><td class="num" id="l-ra"></td><td class="num" id="l-rb"></td></tr>
         <tr><th>TPR</th><td class="num" id="l-ta"></td><td class="num" id="l-tb"></td></tr>
         <tr><th>FPR</th><td class="num" id="l-fa"></td><td class="num" id="l-fb"></td></tr>
       </tbody>
@@ -444,141 +446,143 @@
     <div class="verdicts" id="l-ver"></div>
     <p class="lab-msg" id="l-msg"></p>
   </div>
-  <div class="key reveal"><p><b>Aclaración del profesor:</b> las métricas de equidad analizan propiedades distintas, pueden entrar en conflicto y <b>ningún indicador aislado certifica</b> la ausencia de discriminación. Además necesitan grupos bien definidos, miden datos del pasado y no ven el contexto.</p></div>
+  <div class="key reveal"><p><t-es><b>Aclaración del profesor:</b> las métricas de equidad analizan propiedades distintas, pueden entrar en conflicto y <b>ningún indicador aislado certifica</b> la ausencia de discriminación. Además necesitan grupos bien definidos, miden datos del pasado y no ven el contexto.</t-es><t-en><b>The professor's clarification:</b> fairness metrics analyse different properties, can conflict with each other, and <b>no single indicator certifies</b> that there is no discrimination. They also need well-defined groups, measure past data and can't see context.</t-en></p></div>
 </section>
 
 <!-- ============ 08 AUDITORÍA ============ -->
 <section class="sec" id="auditoria">
-  <header class="sec-h"><span class="sec-n">08</span><div><h2>Auditoría algorítmica</h2><div class="tags"><a class="tag" href="#guia">P5</a></div></div></header>
+  <header class="sec-h"><span class="sec-n">08</span><div><h2><t-es>Auditoría algorítmica</t-es><t-en>Algorithmic auditing</t-en></h2><div class="tags"><a class="tag" href="#guia">P5</a></div></div></header>
 
-  <p>Inspección <b>rigurosa, independiente y evaluable</b> de un sistema de decisión automatizada. Va mucho más allá de la exactitud.</p>
+  <p><t-es>Inspección <b>rigurosa, independiente y evaluable</b> de un sistema de decisión automatizada. Va mucho más allá de la exactitud.</t-es><t-en>A <b>rigorous, independent and verifiable</b> inspection of an automated decision system. It goes far beyond accuracy.</t-en></p>
 
   <div class="phases stagger" id="phases">
-    <div class="ph"><span class="ph-n">1</span><h4>Datos</h4><p>Procedencia, legalidad, representatividad, calidad, faltantes, <i>data leakage</i>, atributos sensibles y proxies.</p></div>
-    <div class="ph"><span class="ph-n">2</span><h4>Modelo y código</h4><p>Rendimiento <b>desagregado por grupos</b>, métricas de equidad, robustez ante datos fuera de distribución, revisión del pipeline.</p></div>
-    <div class="ph"><span class="ph-n">3</span><h4>Gobernanza e impacto</h4><p>Cómo se integra en la organización: supervisión humana, documentación y cumplimiento legal.</p></div>
+    <div class="ph"><span class="ph-n">1</span><h4><t-es>Datos</t-es><t-en>Data</t-en></h4><p><t-es>Procedencia, legalidad, representatividad, calidad, faltantes, <i>data leakage</i>, atributos sensibles y proxies.</t-es><t-en>Provenance, legality, representativeness, quality, missing values, <i>data leakage</i>, sensitive attributes and proxies.</t-en></p></div>
+    <div class="ph"><span class="ph-n">2</span><h4><t-es>Modelo y código</t-es><t-en>Model and code</t-en></h4><p><t-es>Rendimiento <b>desagregado por grupos</b>, métricas de equidad, robustez ante datos fuera de distribución, revisión del pipeline.</t-es><t-en>Performance <b>broken down by group</b>, fairness metrics, robustness to out-of-distribution data, review of the pipeline.</t-en></p></div>
+    <div class="ph"><span class="ph-n">3</span><h4><t-es>Gobernanza e impacto</t-es><t-en>Governance and impact</t-en></h4><p><t-es>Cómo se integra en la organización: supervisión humana, documentación y cumplimiento legal.</t-es><t-en>How it fits into the organisation: human oversight, documentation and legal compliance.</t-en></p></div>
   </div>
 
-  <h3>¿Cuánto ve el auditor?</h3>
+  <h3><t-es>¿Cuánto ve el auditor?</t-es><t-en>How much can the auditor see?</t-en></h3>
   <div class="g2 stagger">
     <div class="card box-card">
-      <div class="bx black" aria-hidden="true"><span class="bx-in">entrada →</span><span class="bx-core"></span><span class="bx-out">→ salida</span></div>
-      <h4>Caja negra</h4>
-      <p>Solo consulta la API (entradas y salidas). Puede medir diferencias entre grupos, pero <b>no</b> ve los datos ni el pipeline.</p>
+      <div class="bx black" aria-hidden="true"><span class="bx-in"><t-es>entrada →</t-es><t-en>input →</t-en></span><span class="bx-core"></span><span class="bx-out"><t-es>→ salida</t-es><t-en>→ output</t-en></span></div>
+      <h4><t-es>Caja negra</t-es><t-en>Black box</t-en></h4>
+      <p><t-es>Solo consulta la API (entradas y salidas). Puede medir diferencias entre grupos, pero <b>no</b> ve los datos ni el pipeline.</t-es><t-en>Can only query the API (inputs and outputs). It can measure differences between groups, but does <b>not</b> see the data or the pipeline.</t-en></p>
     </div>
     <div class="card box-card">
-      <div class="bx white" aria-hidden="true"><span class="bx-in">entrada →</span><span class="bx-core"><i></i><i></i><i></i></span><span class="bx-out">→ salida</span></div>
-      <h4>Caja blanca</h4>
-      <p>Accede a código, datos y pesos (en entornos seguros). Revisión más profunda, pero <b>por sí sola no garantiza</b> la conformidad.</p>
+      <div class="bx white" aria-hidden="true"><span class="bx-in"><t-es>entrada →</t-es><t-en>input →</t-en></span><span class="bx-core"><i></i><i></i><i></i></span><span class="bx-out"><t-es>→ salida</t-es><t-en>→ output</t-en></span></div>
+      <h4><t-es>Caja blanca</t-es><t-en>White box</t-en></h4>
+      <p><t-es>Accede a código, datos y pesos (en entornos seguros). Revisión más profunda, pero <b>por sí sola no garantiza</b> la conformidad.</t-es><t-en>Has access to code, data and weights (in secure environments). A deeper review, but <b>on its own it doesn't guarantee</b> compliance.</t-en></p>
     </div>
   </div>
 
-  <h3>Documentación estándar</h3>
+  <h3><t-es>Documentación estándar</t-es><t-en>Standard documentation</t-en></h3>
   <div class="g2 stagger">
     <div class="card doc">
-      <div class="doc-h"><span class="doc-ico">▤</span><div><h4>Datasheet for Datasets</h4><small>ficha del <b>conjunto de datos</b></small></div></div>
-      <div class="doc-tags"><span>Motivación</span><span>Composición</span><span>Recolección</span><span>Preprocesamiento</span><span>Usos</span><span>Distribución</span><span>Mantenimiento</span></div>
-      <p>Origen, sesgos de muestreo y limitaciones de los datos.</p>
+      <div class="doc-h"><span class="doc-ico">▤</span><div><h4>Datasheet for Datasets</h4><small><t-es>ficha del <b>conjunto de datos</b></t-es><t-en>fact sheet for the <b>dataset</b></t-en></small></div></div>
+      <div class="doc-tags"><span><t-es>Motivación</t-es><t-en>Motivation</t-en></span><span><t-es>Composición</t-es><t-en>Composition</t-en></span><span><t-es>Recolección</t-es><t-en>Collection</t-en></span><span><t-es>Preprocesamiento</t-es><t-en>Preprocessing</t-en></span><span><t-es>Usos</t-es><t-en>Uses</t-en></span><span><t-es>Distribución</t-es><t-en>Distribution</t-en></span><span><t-es>Mantenimiento</t-es><t-en>Maintenance</t-en></span></div>
+      <p><t-es>Origen, sesgos de muestreo y limitaciones de los datos.</t-es><t-en>Where the data comes from, sampling biases and its limitations.</t-en></p>
     </div>
     <div class="card doc">
-      <div class="doc-h"><span class="doc-ico">◧</span><div><h4>Model Card</h4><small>ficha del <b>modelo</b></small></div></div>
-      <div class="doc-tags"><span>Detalles</span><span>Uso previsto y fuera de alcance</span><span>Factores (grupos)</span><span>Métricas</span><span>Rendimiento por subgrupo</span><span>Consideraciones éticas</span><span>Advertencias</span></div>
-      <p>Lo que una métrica global no muestra: para qué sirve, para quién falla y cómo supervisarlo.</p>
+      <div class="doc-h"><span class="doc-ico">◧</span><div><h4>Model Card</h4><small><t-es>ficha del <b>modelo</b></t-es><t-en>fact sheet for the <b>model</b></t-en></small></div></div>
+      <div class="doc-tags"><span><t-es>Detalles</t-es><t-en>Details</t-en></span><span><t-es>Uso previsto y fuera de alcance</t-es><t-en>Intended and out-of-scope use</t-en></span><span><t-es>Factores (grupos)</t-es><t-en>Factors (groups)</t-en></span><span><t-es>Métricas</t-es><t-en>Metrics</t-en></span><span><t-es>Rendimiento por subgrupo</t-es><t-en>Performance by subgroup</t-en></span><span><t-es>Consideraciones éticas</t-es><t-en>Ethical considerations</t-en></span><span><t-es>Advertencias</t-es><t-en>Caveats</t-en></span></div>
+      <p><t-es>Lo que una métrica global no muestra: para qué sirve, para quién falla y cómo supervisarlo.</t-es><t-en>What a single overall metric doesn't show: what it's for, who it fails and how to oversee it.</t-en></p>
     </div>
   </div>
 
-  <div class="note reveal"><p><b>Para auditar exactamente un modelo hay que fijar:</b> qué conjunto de prueba (IDs) · puntuaciones · umbral · cuál es la etiqueta positiva · definición de los grupos · métricas. Si no, dos equipos miden cosas distintas.</p></div>
+  <div class="note reveal"><p><t-es><b>Para auditar exactamente un modelo hay que fijar:</b> qué conjunto de prueba (IDs) · puntuaciones · umbral · cuál es la etiqueta positiva · definición de los grupos · métricas. Si no, dos equipos miden cosas distintas.</t-es><t-en><b>To audit a model exactly, you must pin down:</b> which test set (IDs) · scores · threshold · which label is positive · how groups are defined · metrics. Otherwise two teams end up measuring different things.</t-en></p></div>
 
-  <h3>Reglamento europeo de IA: enfoque por riesgo</h3>
+  <h3><t-es>Reglamento europeo de IA: enfoque por riesgo</t-es><t-en>EU AI Act <i class="esx">Reglamento europeo de IA</i>: a risk-based approach</t-en></h3>
   <div class="card aiact" id="aiact">
-    <div class="lvl l1"><div class="band">Inaceptable</div><p>Prohibido: puntuación social, manipulación subliminal.</p></div>
-    <div class="lvl l2"><div class="band">Alto riesgo <span class="here">aquí: scoring crediticio</span></div><p>Crédito, empleo, justicia → requisitos estrictos.</p></div>
-    <div class="lvl l3"><div class="band">Transparencia</div><p>Chatbots, contenido sintético → avisar al usuario.</p></div>
-    <div class="lvl l4"><div class="band">Mínimo</div><p>Filtros de spam, logística → sin evaluación previa.</p></div>
-    <div class="reqs"><small>Requisitos del alto riesgo</small>
-      <div class="doc-tags"><span>Gestión de riesgos</span><span>Gobernanza de datos (sesgos, proxies)</span><span>Documentación técnica</span><span>Registro de eventos</span><span>Transparencia</span><span>Supervisión humana</span><span>Precisión, robustez, ciberseguridad</span></div>
+    <div class="lvl l1"><div class="band"><t-es>Inaceptable</t-es><t-en>Unacceptable</t-en></div><p><t-es>Prohibido: puntuación social, manipulación subliminal.</t-es><t-en>Banned: social scoring, subliminal manipulation.</t-en></p></div>
+    <div class="lvl l2"><div class="band"><t-es>Alto riesgo <span class="here">aquí: scoring crediticio</span></t-es><t-en>High risk <span class="here">here: credit scoring</span></t-en></div><p><t-es>Crédito, empleo, justicia → requisitos estrictos.</t-es><t-en>Credit, employment, justice → strict requirements.</t-en></p></div>
+    <div class="lvl l3"><div class="band"><t-es>Transparencia</t-es><t-en>Transparency</t-en></div><p><t-es>Chatbots, contenido sintético → avisar al usuario.</t-es><t-en>Chatbots, synthetic content → the user must be told.</t-en></p></div>
+    <div class="lvl l4"><div class="band"><t-es>Mínimo</t-es><t-en>Minimal</t-en></div><p><t-es>Filtros de spam, logística → sin evaluación previa.</t-es><t-en>Spam filters, logistics → no prior assessment.</t-en></p></div>
+    <div class="reqs"><small><t-es>Requisitos del alto riesgo</t-es><t-en>High-risk requirements</t-en></small>
+      <div class="doc-tags"><span><t-es>Gestión de riesgos</t-es><t-en>Risk management</t-en></span><span><t-es>Gobernanza de datos (sesgos, proxies)</t-es><t-en>Data governance (biases, proxies)</t-en></span><span><t-es>Documentación técnica</t-es><t-en>Technical documentation</t-en></span><span><t-es>Registro de eventos</t-es><t-en>Event logging</t-en></span><span><t-es>Transparencia</t-es><t-en>Transparency</t-en></span><span><t-es>Supervisión humana</t-es><t-en>Human oversight</t-en></span><span><t-es>Precisión, robustez, ciberseguridad</t-es><t-en>Accuracy, robustness, cybersecurity</t-en></span></div>
     </div>
   </div>
-  <p class="muted" style="font-size:13px;margin-top:6px">No hace falta memorizar artículos: basta con la idea de niveles y qué exige el alto riesgo.</p>
+  <p class="muted" style="font-size:13px;margin-top:6px"><t-es>No hace falta memorizar artículos: basta con la idea de niveles y qué exige el alto riesgo.</t-es><t-en>No need to memorise articles: the idea of risk levels and what high risk requires is enough.</t-en></p>
 
   <div class="warn reveal">
-    <p><b>Límites de la auditoría</b></p>
+    <p><b><t-es>Límites de la auditoría</t-es><t-en>Limits of auditing</t-en></b></p>
     <ul class="ticks x">
-      <li>Coste de cumplimiento alto → más difícil para las PYMEs.</li>
-      <li>Las herramientas automáticas miden números; no juzgan si una diferencia es justa → hace falta supervisión humana.</li>
-      <li>Datos pequeños o antiguos y una sola partición → resultados ilustrativos, no extrapolables ni con incertidumbre medida.</li>
+      <li><t-es>Coste de cumplimiento alto → más difícil para las PYMEs.</t-es><t-en>High compliance cost → harder for SMEs <i class="esx">PYMEs</i>.</t-en></li>
+      <li><t-es>Las herramientas automáticas miden números; no juzgan si una diferencia es justa → hace falta supervisión humana.</t-es><t-en>Automated tools measure numbers; they don't judge whether a difference is fair → human oversight is needed.</t-en></li>
+      <li><t-es>Datos pequeños o antiguos y una sola partición → resultados ilustrativos, no extrapolables ni con incertidumbre medida.</t-es><t-en>Small or old data and a single train/test split → illustrative results that can't be extrapolated and have no measured uncertainty.</t-en></li>
     </ul>
   </div>
 </section>
 
 <!-- ============ 09 CONEXIÓN ============ -->
 <section class="sec" id="conexion">
-  <header class="sec-h"><span class="sec-n">09</span><div><h2>Todo conectado</h2><div class="tags"><a class="tag" href="#guia">P6</a></div></div></header>
+  <header class="sec-h"><span class="sec-n">09</span><div><h2><t-es>Todo conectado</t-es><t-en>How it all connects</t-en></h2><div class="tags"><a class="tag" href="#guia">P6</a></div></div></header>
 
-  <p>Cada pieza responde a una pregunta distinta. Ninguna basta sola. <span class="muted">Toca un nodo.</span></p>
+  <p><t-es>Cada pieza responde a una pregunta distinta. Ninguna basta sola. <span class="muted">Toca un nodo.</span></t-es><t-en>Each piece answers a different question. None is enough on its own. <span class="muted">Tap a node.</span></t-en></p>
 
   <div class="card net-card" id="net">
-    <svg viewBox="0 0 380 330" class="net" role="group" aria-label="Relación entre explicabilidad, transparencia, documentación, supervisión humana y equidad">
+    <svg viewBox="0 0 380 330" class="net" role="group" aria-label="Relación entre explicabilidad, transparencia, documentación, supervisión humana y equidad" data-aria-en="How explainability, transparency, documentation, human oversight and fairness relate">
       <g class="edges">
         <path d="M190 170L190 65" /><path d="M190 170L309 131" /><path d="M190 170L263 271" /><path d="M190 170L117 271" /><path d="M190 170L71 131" />
         <path class="ring" d="M190 45L309 131L263 271L117 271L71 131Z" />
       </g>
       <circle class="hub" cx="190" cy="170" r="46"/>
-      <text class="hub-t" x="190" y="165" text-anchor="middle">IA</text>
-      <text class="hub-t" x="190" y="183" text-anchor="middle">responsable</text>
-      <g class="nd" data-k="0" tabindex="0" role="button"><rect x="126" y="25" width="128" height="40" rx="20"/><text x="190" y="50" text-anchor="middle">Explicabilidad</text></g>
-      <g class="nd" data-k="1" tabindex="0" role="button"><rect x="245" y="111" width="128" height="40" rx="20"/><text x="309" y="136" text-anchor="middle">Transparencia</text></g>
-      <g class="nd" data-k="2" tabindex="0" role="button"><rect x="199" y="251" width="128" height="40" rx="20"/><text x="263" y="276" text-anchor="middle">Documentación</text></g>
-      <g class="nd" data-k="3" tabindex="0" role="button"><rect x="53" y="251" width="128" height="40" rx="20"/><text x="117" y="276" text-anchor="middle">Supervisión humana</text></g>
-      <g class="nd" data-k="4" tabindex="0" role="button"><rect x="7" y="111" width="128" height="40" rx="20"/><text x="71" y="136" text-anchor="middle">Equidad</text></g>
+      <text class="hub-t l-es" x="190" y="165" text-anchor="middle">IA</text>
+      <text class="hub-t l-es" x="190" y="183" text-anchor="middle">responsable</text>
+      <text class="hub-t l-en" x="190" y="165" text-anchor="middle">Responsible</text>
+      <text class="hub-t l-en" x="190" y="183" text-anchor="middle">AI</text>
+      <g class="nd" data-k="0" tabindex="0" role="button"><rect x="126" y="25" width="128" height="40" rx="20"/><text class="l-es" x="190" y="50" text-anchor="middle">Explicabilidad</text><text class="l-en" x="190" y="50" text-anchor="middle">Explainability</text></g>
+      <g class="nd" data-k="1" tabindex="0" role="button"><rect x="245" y="111" width="128" height="40" rx="20"/><text class="l-es" x="309" y="136" text-anchor="middle">Transparencia</text><text class="l-en" x="309" y="136" text-anchor="middle">Transparency</text></g>
+      <g class="nd" data-k="2" tabindex="0" role="button"><rect x="199" y="251" width="128" height="40" rx="20"/><text class="l-es" x="263" y="276" text-anchor="middle">Documentación</text><text class="l-en" x="263" y="276" text-anchor="middle">Documentation</text></g>
+      <g class="nd" data-k="3" tabindex="0" role="button"><rect x="53" y="251" width="128" height="40" rx="20"/><text class="l-es" x="117" y="276" text-anchor="middle">Supervisión humana</text><text class="l-en" x="117" y="276" text-anchor="middle">Human oversight</text></g>
+      <g class="nd" data-k="4" tabindex="0" role="button"><rect x="7" y="111" width="128" height="40" rx="20"/><text class="l-es" x="71" y="136" text-anchor="middle">Equidad</text><text class="l-en" x="71" y="136" text-anchor="middle">Fairness</text></g>
     </svg>
     <div class="net-cap" id="net-cap" aria-live="polite"></div>
   </div>
 
-  <h3>Transparencia escalonada</h3>
-  <p>Resuelve la tensión entre transparencia y <b>secreto comercial</b>: cada audiencia recibe lo que necesita, sin exponer el modelo a copia o manipulación.</p>
+  <h3><t-es>Transparencia escalonada</t-es><t-en>Tiered transparency <i class="esx">transparencia escalonada</i></t-en></h3>
+  <p><t-es>Resuelve la tensión entre transparencia y <b>secreto comercial</b>: cada audiencia recibe lo que necesita, sin exponer el modelo a copia o manipulación.</t-es><t-en>It resolves the tension between transparency and <b>trade secrets</b>: each audience gets what it needs, without exposing the model to copying or gaming.</t-en></p>
   <div class="tiers stagger">
-    <div class="tier t3"><b>Auditores / regulador</b><span>Acceso a código, datos y documentación bajo confidencialidad.</span></div>
-    <div class="tier t2"><b>Equipo interno</b><span>Paneles con SHAP acumulado, métricas de equidad, registros.</span></div>
-    <div class="tier t1"><b>Público / afectados</b><span>Motivos principales y qué cambios la revertirían (contrafácticos), Model Card simplificada. Sin código ni pesos.</span></div>
+    <div class="tier t3"><b><t-es>Auditores / regulador</t-es><t-en>Auditors / regulator</t-en></b><span><t-es>Acceso a código, datos y documentación bajo confidencialidad.</t-es><t-en>Access to code, data and documentation under confidentiality.</t-en></span></div>
+    <div class="tier t2"><b><t-es>Equipo interno</t-es><t-en>Internal team</t-en></b><span><t-es>Paneles con SHAP acumulado, métricas de equidad, registros.</t-es><t-en>Dashboards with aggregated SHAP, fairness metrics, logs.</t-en></span></div>
+    <div class="tier t1"><b><t-es>Público / afectados</t-es><t-en>Public / affected people</t-en></b><span><t-es>Motivos principales y qué cambios la revertirían (contrafácticos), Model Card simplificada. Sin código ni pesos.</t-es><t-en>Main reasons and which changes would reverse the decision (counterfactuals), a simplified Model Card. No code or weights.</t-en></span></div>
   </div>
 
-  <h3>XAI a lo largo de la vida del modelo</h3>
+  <h3><t-es>XAI a lo largo de la vida del modelo</t-es><t-en>XAI across the model's lifecycle</t-en></h3>
   <div class="life stagger">
-    <div class="lf"><small>Antes de desplegar</small><b>SHAP global</b><span>¿Depende de proxies?</span></div>
-    <div class="lf"><small>Tras una decisión</small><b>LIME / contrafácticos</b><span>Motivos y cómo revertirla (reclamación).</span></div>
-    <div class="lf"><small>En producción</small><b>SHAP acumulado</b><span>Detectar deriva de datos (<i>drift</i>).</span></div>
-    <div class="lf"><small>Supervisión humana</small><b>Explicación + incertidumbre</b><span>El analista avala o revoca.</span></div>
+    <div class="lf"><small><t-es>Antes de desplegar</t-es><t-en>Before deployment</t-en></small><b><t-es>SHAP global</t-es><t-en>Global SHAP</t-en></b><span><t-es>¿Depende de proxies?</t-es><t-en>Does it rely on proxies?</t-en></span></div>
+    <div class="lf"><small><t-es>Tras una decisión</t-es><t-en>After a decision</t-en></small><b><t-es>LIME / contrafácticos</t-es><t-en>LIME / counterfactuals</t-en></b><span><t-es>Motivos y cómo revertirla (reclamación).</t-es><t-en>Reasons and how to reverse it (appeals).</t-en></span></div>
+    <div class="lf"><small><t-es>En producción</t-es><t-en>In production</t-en></small><b><t-es>SHAP acumulado</t-es><t-en>Aggregated SHAP</t-en></b><span><t-es>Detectar deriva de datos (<i>drift</i>).</t-es><t-en>Detect data <i>drift</i> <i class="esx">deriva</i>.</t-en></span></div>
+    <div class="lf"><small><t-es>Supervisión humana</t-es><t-en>Human oversight</t-en></small><b><t-es>Explicación + incertidumbre</t-es><t-en>Explanation + uncertainty</t-en></b><span><t-es>El analista avala o revoca.</t-es><t-en>The analyst confirms or overrides.</t-en></span></div>
   </div>
 
-  <div class="key reveal"><p><b>Explicable ≠ justo ≠ conforme.</b> Una atribución útil va acompañada de documentación, métricas de evaluación y una vía de revisión humana. El algoritmo apoya; la decisión final en casos dudosos la toma una persona cualificada.</p></div>
+  <div class="key reveal"><p><t-es><b>Explicable ≠ justo ≠ conforme.</b> Una atribución útil va acompañada de documentación, métricas de evaluación y una vía de revisión humana. El algoritmo apoya; la decisión final en casos dudosos la toma una persona cualificada.</t-es><t-en><b>Explainable ≠ fair ≠ compliant.</b> A useful attribution comes with documentation, evaluation metrics and a route for human review. The algorithm supports; in borderline cases, a qualified person makes the final decision.</t-en></p></div>
 </section>
 
 <!-- ============ 10 TRAMPAS ============ -->
 <section class="sec" id="trampas">
-  <header class="sec-h"><span class="sec-n">10</span><div><h2>Trampas típicas</h2><div class="tags"><span class="tag">toca para girar</span></div></div></header>
+  <header class="sec-h"><span class="sec-n">10</span><div><h2><t-es>Trampas típicas</t-es><t-en>Common pitfalls</t-en></h2><div class="tags"><span class="tag"><t-es>toca para girar</t-es><t-en>tap to flip</t-en></span></div></div></header>
   <div class="flips">
-    <button class="flip"><div class="flip-in"><div class="face front"><small>Mito</small><p>«SHAP dice que la cuenta corriente <b>causa</b> la denegación.»</p><span class="hint">↻ girar</span></div><div class="face back"><small>Realidad</small><p>Es una <b>atribución</b> dentro del modelo, no una relación causal.</p></div></div></button>
-    <button class="flip"><div class="flip-in"><div class="face front"><small>Mito</small><p>«Si quito sexo y edad, el modelo ya no discrimina.»</p><span class="hint">↻ girar</span></div><div class="face back"><small>Realidad</small><p>Las <b>variables proxy</b> pueden reconstruirlos.</p></div></div></button>
-    <button class="flip"><div class="flip-in"><div class="face front"><small>Mito</small><p>«DI ≥ 0,8 → no hay discriminación.»</p><span class="hint">↻ girar</span></div><div class="face back"><small>Realidad</small><p>Es una <b>señal orientativa</b>. Ningún indicador aislado certifica la equidad.</p></div></div></button>
-    <button class="flip"><div class="flip-in"><div class="face front"><small>Mito</small><p>«La puntuación de LIME es la del modelo.»</p><span class="hint">↻ girar</span></div><div class="face back"><small>Realidad</small><p>Es un <b>sustituto aproximado</b>: compara g(x) con f(x) y mira el R².</p></div></div></button>
-    <button class="flip"><div class="flip-in"><div class="face front"><small>Mito</small><p>«76 % de exactitud = buen modelo.»</p><span class="hint">↻ girar</span></div><div class="face back"><small>Realidad</small><p>Mira la exactitud <b>balanceada</b>, el recall de cada clase y el <b>coste</b> de cada error.</p></div></div></button>
-    <button class="flip"><div class="flip-in"><div class="face front"><small>Mito</small><p>«Si la media de SHAP con signo ≈ 0, la variable no importa.»</p><span class="hint">↻ girar</span></div><div class="face back"><small>Realidad</small><p>Los signos se cancelan. Usa la media de <b>|φ|</b>.</p></div></div></button>
-    <button class="flip"><div class="flip-in"><div class="face front"><small>Mito</small><p>«Fairlearn certifica que el modelo es justo.»</p><span class="hint">↻ girar</span></div><div class="face back"><small>Realidad</small><p>Mide diferencias en datos pasados. Hacen falta <b>contexto y supervisión humana</b>.</p></div></div></button>
-    <button class="flip"><div class="flip-in"><div class="face front"><small>Mito</small><p>«Con acceso al código (caja blanca) se garantiza la conformidad.»</p><span class="hint">↻ girar</span></div><div class="face back"><small>Realidad</small><p>Facilita la revisión, pero la conformidad exige <b>requisitos, documentación y evidencia organizativa</b>.</p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«SHAP dice que la cuenta corriente <b>causa</b> la denegación.»</t-es><t-en>“SHAP says the current account <b>causes</b> the denial.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Es una <b>atribución</b> dentro del modelo, no una relación causal.</t-es><t-en>It's an <b>attribution</b> within the model, not a causal relationship.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Si quito sexo y edad, el modelo ya no discrimina.»</t-es><t-en>“If I remove sex and age, the model can't discriminate any more.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Las <b>variables proxy</b> pueden reconstruirlos.</t-es><t-en><b>Proxy variables</b> can rebuild them.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«DI ≥ 0,8 → no hay discriminación.»</t-es><t-en>“DI ≥ 0.8 → no discrimination.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Es una <b>señal orientativa</b>. Ningún indicador aislado certifica la equidad.</t-es><t-en>It's only a <b>warning sign</b>. No single indicator certifies fairness.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«La puntuación de LIME es la del modelo.»</t-es><t-en>“LIME's score is the model's score.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Es un <b>sustituto aproximado</b>: compara g(x) con f(x) y mira el R².</t-es><t-en>It's an <b>approximate surrogate</b>: compare g(x) with f(x) and check the R².</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«76 % de exactitud = buen modelo.»</t-es><t-en>“76% accuracy = a good model.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Mira la exactitud <b>balanceada</b>, el recall de cada clase y el <b>coste</b> de cada error.</t-es><t-en>Look at <b>balanced</b> accuracy, each class's recall and the <b>cost</b> of each error.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Si la media de SHAP con signo ≈ 0, la variable no importa.»</t-es><t-en>“If the signed mean of SHAP ≈ 0, the variable doesn't matter.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Los signos se cancelan. Usa la media de <b>|φ|</b>.</t-es><t-en>The signs cancel out. Use the mean of <b>|φ|</b>.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Fairlearn certifica que el modelo es justo.»</t-es><t-en>“Fairlearn certifies that the model is fair.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Mide diferencias en datos pasados. Hacen falta <b>contexto y supervisión humana</b>.</t-es><t-en>It measures differences in past data. <b>Context and human oversight</b> are still needed.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Con acceso al código (caja blanca) se garantiza la conformidad.»</t-es><t-en>“Access to the code (white box) guarantees compliance.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Facilita la revisión, pero la conformidad exige <b>requisitos, documentación y evidencia organizativa</b>.</t-es><t-en>It makes review easier, but compliance needs <b>requirements, documentation and organisational evidence</b>.</t-en></p></div></div></button>
   </div>
 </section>
 
 <!-- ============ 11 QUIZ ============ -->
 <section class="sec" id="quiz">
-  <header class="sec-h"><span class="sec-n">11</span><div><h2>Ponte a prueba</h2><div class="tags"><span class="tag">las opciones se barajan cada vez</span></div></div></header>
+  <header class="sec-h"><span class="sec-n">11</span><div><h2><t-es>Ponte a prueba</t-es><t-en>Test yourself</t-en></h2><div class="tags"><span class="tag"><t-es>las opciones se barajan cada vez</t-es><t-en>options are shuffled each time</t-en></span></div></div></header>
   <div id="quiz-host"></div>
 </section>
 
 </main>
 
 <footer class="foot">
-  Basado en la wiki del seminario 06 (subgrupos 6A y 6B) y las preguntas guía del profesorado. Las cifras del caso (German Credit) son ilustrativas: no hace falta memorizarlas, sí saber interpretarlas y hacer cálculos sencillos.
+  <t-es>Basado en la wiki del seminario 06 (subgrupos 6A y 6B) y las preguntas guía del profesorado. Las cifras del caso (German Credit) son ilustrativas: no hace falta memorizarlas, sí saber interpretarlas y hacer cálculos sencillos.</t-es><t-en>Based on the seminar 06 wiki (subgroups 6A and 6B) and the teaching staff's guiding questions. The case figures (German Credit) are illustrative: you don't need to memorise them, but you do need to interpret them and do simple calculations.</t-en>
 </footer>
 
 <script src="assets/site.js"></script>

@@ -4,8 +4,12 @@
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
   const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const fmt = (v, d = 3) => v.toFixed(d).replace(".", ",");
-  const pct = (v, d = 1) => (v * 100).toFixed(d).replace(".", ",") + " %";
+  // Idioma: ES (coma decimal, «76,4 %») o EN (punto decimal, "76.4%").
+  const EN = () => document.documentElement.getAttribute("data-lang") === "en";
+  const L = (es, en) => (EN() ? en : es);
+  const onLang = (fn) => document.addEventListener("langchange", fn);
+  const fmt = (v, d = 3) => { const s = v.toFixed(d); return EN() ? s : s.replace(".", ","); };
+  const pct = (v, d = 1) => { const s = (v * 100).toFixed(d); return EN() ? s + "%" : s.replace(".", ",") + " %"; };
   const clamp = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
   const ease = (t) => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
   const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -99,7 +103,9 @@
     function setup() {
       const r = cv.parentNode.getBoundingClientRect();
       const dpr = Math.min(2, window.devicePixelRatio || 1);
-      W = r.width; H = r.height; U = W / H;
+      W = r.width; H = r.height;
+      if (W < 2 || H < 2) { W = 0; return; } // sin tamaño todavía (pestaña oculta): esperar al ResizeObserver
+      U = W / H;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       X = { u: U * 0.5 }; X.y = B(X.u) - 0.05;
@@ -137,8 +143,9 @@
       for (let x = 0; x <= W; x += 3) { const yb = (1 - B(x / H)) * H; x ? b.lineTo(x, yb) : b.moveTo(x, yb); }
       b.strokeStyle = cssVar("--muted"); b.lineWidth = 1.6; b.stroke();
       b.font = "600 12px system-ui,sans-serif"; b.fillStyle = cssVar("--muted");
-      b.fillText("aprobar", 10, 18);
-      b.fillText("denegar", W - 62, H - 10);
+      b.fillText(L("aprobar", "approve"), 10, 18);
+      const dn = L("denegar", "deny");
+      b.fillText(dn, W - b.measureText(dn).width - 10, H - 10);
     }
 
     function star(cx, cy, r) {
@@ -152,6 +159,7 @@
 
     function draw(t) {
       cur = t;
+      if (!W) return;
       ctx.clearRect(0, 0, W, H);
       ctx.drawImage(bg, 0, 0, W, H);
       const up = cssVar("--up"), down = cssVar("--down"), muted = cssVar("--muted"), surf = cssVar("--surface"), acc = cssVar("--accent");
@@ -218,6 +226,7 @@
     if ("ResizeObserver" in window) new ResizeObserver(redo).observe(cv.parentNode);
     else addEventListener("resize", redo);
     document.addEventListener("themechange", () => setTimeout(redo, 30));
+    onLang(redo);
   }
 
   /* ---------- 2. Fidelidad: g(x) cruza el umbral ---------- */
@@ -231,38 +240,49 @@
     const wf = $("#wf");
     if (!wf) return;
     const D = [
-      ["Referencia φ₀", 0.7, "base"],
-      ["Cuenta corriente (saldo negativo)", -0.144],
-      ["Duración (36 meses)", -0.079],
-      ["Importe", 0.033],
-      ["Finalidad", 0.033],
-      ["Resto (13 variables)", -0.099],
-      ["Puntuación f(x)", null, "end"]
+      ["Referencia φ₀", "Baseline φ₀", 0.7, "base"],
+      ["Cuenta corriente (saldo negativo)", "Current account (overdrawn)", -0.144],
+      ["Duración (36 meses)", "Duration (36 months)", -0.079],
+      ["Importe", "Amount", 0.033],
+      ["Finalidad", "Purpose", 0.033],
+      ["Resto (13 variables)", "Other (13 variables)", -0.099],
+      ["Puntuación f(x)", "Score f(x)", null, "end"]
     ];
+    const AX = [0.4, 0.5, 0.6, 0.7];
     const lo = 0.38, hi = 0.74, DL = 0.6;
     const P = (v) => (((v - lo) / (hi - lo)) * 100).toFixed(2) + "%";
     let cum = 0.7, html = "";
-    const run = [0.7];
+    const run = [0.7], vals = [];
     D.forEach((r, i) => {
       const d = (i * DL).toFixed(2) + "s";
       let tr = `<div class="wf-t"><i class="wf-thr" style="left:${P(0.5)}"></i>`;
-      let val, vcls = "";
-      if (r[2] === "base") { tr += `<i class="wf-mark" style="left:${P(0.7)}"></i>`; val = fmt(0.7); vcls = " base"; }
-      else if (r[2] === "end") { tr += `<i class="wf-link" style="left:${P(cum)}"></i><i class="wf-mark end" style="left:${P(cum)};--d:${d}"></i>`; val = fmt(cum); vcls = " neg"; }
+      let vcls = "";
+      if (r[3] === "base") { tr += `<i class="wf-mark" style="left:${P(0.7)}"></i>`; vals.push(() => fmt(0.7)); vcls = " base"; }
+      else if (r[3] === "end") { const c = cum; tr += `<i class="wf-link" style="left:${P(c)}"></i><i class="wf-mark end" style="left:${P(c)};--d:${d}"></i>`; vals.push(() => fmt(c)); vcls = " neg"; }
       else {
-        const from = cum, to = cum + r[1];
-        tr += `<i class="wf-link" style="left:${P(from)}"></i><i class="wf-bar ${r[1] > 0 ? "up" : "down"}" style="left:${P(Math.min(from, to))};width:${((Math.abs(r[1]) / (hi - lo)) * 100).toFixed(2)}%;--d:${d}"></i>`;
-        val = (r[1] > 0 ? "+" : "−") + fmt(Math.abs(r[1]));
-        vcls = r[1] > 0 ? " pos" : " neg";
+        const from = cum, to = cum + r[2], dv = r[2];
+        tr += `<i class="wf-link" style="left:${P(from)}"></i><i class="wf-bar ${dv > 0 ? "up" : "down"}" style="left:${P(Math.min(from, to))};width:${((Math.abs(dv) / (hi - lo)) * 100).toFixed(2)}%;--d:${d}"></i>`;
+        vals.push(() => (dv > 0 ? "+" : "−") + fmt(Math.abs(dv)));
+        vcls = dv > 0 ? " pos" : " neg";
         cum = to; run.push(cum);
       }
       tr += "</div>";
-      html += `<div class="wf-l${r[2] ? " strong" : ""}">${r[0]}</div>${tr}<div class="wf-v${vcls}" style="--d:${d}">${val}</div>`;
+      html += `<div class="wf-l${r[3] ? " strong" : ""}"></div>${tr}<div class="wf-v${vcls}" style="--d:${d}"></div>`;
     });
-    html += `<div class="wf-axl">┆ umbral</div><div class="wf-axis">${[0.4, 0.5, 0.6, 0.7].map((v) => `<span style="left:${P(v)}"${v === 0.5 ? ' class="thr"' : ""}>${fmt(v, 2)}</span>`).join("")}</div><div></div>`;
+    html += `<div class="wf-axl"></div><div class="wf-axis">${AX.map((v) => `<span style="left:${P(v)}"${v === 0.5 ? ' class="thr"' : ""}></span>`).join("")}</div><div></div>`;
     wf.innerHTML = html;
 
     const runEl = $("#wf-run"), res = $("#wf-res");
+    // Textos y números según el idioma (sin reiniciar la animación).
+    function labels() {
+      $$(".wf-l", wf).forEach((el, i) => { el.textContent = L(D[i][0], D[i][1]); });
+      $$(".wf-v", wf).forEach((el, i) => { el.textContent = vals[i](); });
+      $$(".wf-axis span", wf).forEach((el, i) => { el.textContent = fmt(AX[i], 2); });
+      $(".wf-axl", wf).textContent = L("┆ umbral", "┆ threshold");
+      runEl.textContent = fmt(parseFloat(runEl.dataset.v || 0.7));
+    }
+    labels();
+    onLang(labels);
     let timers = [];
     function play() {
       timers.forEach(clearTimeout); timers = [];
@@ -270,7 +290,7 @@
       runEl.textContent = fmt(0.7); runEl.dataset.v = 0.7; runEl.className = "num";
       void wf.offsetWidth;
       wf.classList.add("in");
-      if (RM) { runEl.textContent = fmt(cum); res.classList.add("in"); runEl.classList.add("down"); return; }
+      if (RM) { runEl.dataset.v = cum; runEl.textContent = fmt(cum); res.classList.add("in"); runEl.classList.add("down"); return; }
       for (let i = 1; i < run.length; i++) {
         timers.push(setTimeout(() => {
           tween(runEl, run[i], (v) => fmt(v), 450);
@@ -287,17 +307,24 @@
   function absdemo() {
     const box = $("#absdemo");
     if (!box) return;
-    const btns = $$(".seg .btn", box), res = $(".ad-res", box), v1 = $(".ad-v1", box), msg = $("#ad-msg");
-    let touched = false;
+    const btns = $$(".seg .btn", box), res = $(".ad-res", box), v1 = $(".ad-v1", box), v2 = $(".ad-v2", box), msg = $("#ad-msg");
+    let touched = false, mode = "signed";
     function set(m) {
+      mode = m;
+      const t = fmt(0.1, 2);
       btns.forEach((b) => b.classList.toggle("on", b.dataset.m === m));
       box.classList.toggle("abs", m === "abs");
-      res.textContent = m === "abs" ? "0,10" : "0";
-      v1.textContent = m === "abs" ? "|−0,10|" : "−0,10";
+      res.textContent = m === "abs" ? t : "0";
+      v1.textContent = m === "abs" ? `|−${t}|` : `−${t}`;
+      v2.textContent = `+${t}`;
       msg.innerHTML = m === "abs"
-        ? "Con valores absolutos no se cancelan: <b>0,10</b> → la variable mueve la puntuación 0,10 de media."
-        : "Los signos se cancelan: <b>0</b>. Parece que la variable no importa… pero movió las dos puntuaciones.";
+        ? L(`Con valores absolutos no se cancelan: <b>${t}</b> → la variable mueve la puntuación ${t} de media.`,
+            `With absolute values nothing cancels: <b>${t}</b> → the variable moves the score by ${t} on average.`)
+        : L("Los signos se cancelan: <b>0</b>. Parece que la variable no importa… pero movió las dos puntuaciones.",
+            "The signs cancel out: <b>0</b>. The variable looks irrelevant… yet it moved both scores.");
     }
+    set("signed");
+    onLang(() => set(mode));
     btns.forEach((b) => b.addEventListener("click", () => { touched = true; set(b.dataset.m); }));
     onVisible(box, () => { if (!RM) setTimeout(() => { if (!touched) set("abs"); }, 2200); }, 0.6);
   }
@@ -343,6 +370,7 @@
     $$(".seg .btn", card).forEach((b) => b.addEventListener("click", () => set(b.dataset.mode)));
     size(); render();
     addEventListener("resize", size);
+    onLang(render);
   }
 
   /* ---------- 6. Proxy, pirámide, red P6 ---------- */
@@ -359,15 +387,21 @@
     const mk = (y) => {
       const e = document.createElement("span");
       e.className = "person " + y; e.innerHTML = svg; e.dataset.y = y;
-      e.title = y === "s" ? "Paga (Y=1)" : "Impago (Y=0)";
       return e;
     };
     const group = (nS, nI) => Array.from({ length: nS }, () => mk("s")).concat(Array.from({ length: nI }, () => mk("i")));
     const A = group(7, 3), B = group(4, 6), all = A.concat(B);
+    const titles = () => all.forEach((e) => { e.title = e.dataset.y === "s" ? L("Paga (Y=1)", "Repays (Y=1)") : L("Impago (Y=0)", "Defaults (Y=0)"); });
     const SC = [
-      { a: [7, 0], b: [4, 0], msg: "Ni un solo error (TPR = 100 % y FPR = 0 % en los dos grupos) y aun así <b>DI = 0,57</b>: en B paga menos gente, así que se aprueba a menos. Cuando la solvencia real difiere, <b>paridad demográfica y exactitud chocan</b>." },
-      { a: [5, 0], b: [4, 1], msg: "Paridad perfecta (50 % y 50 %, DI = 1), pero los errores se reparten distinto: en A se deniega a 2 que pagarían; en B se aprueba a 1 que no pagará. <b>Equalized Odds falla.</b>" },
-      { a: [7, 1], b: [4, 0], msg: "Todos los que pagan son aprobados en los dos grupos → <b>Equal Opportunity se cumple</b>. Pero en A también se aprueba a un impago (FPR 33 % vs 0 %) → <b>Equalized Odds no</b>. Y DI = 0,50." }
+      { a: [7, 0], b: [4, 0],
+        es: "Ni un solo error (TPR = 100 % y FPR = 0 % en los dos grupos) y aun así <b>DI = 0,57</b>: en B paga menos gente, así que se aprueba a menos. Cuando la solvencia real difiere, <b>paridad demográfica y exactitud chocan</b>.",
+        en: "Not a single error (TPR = 100% and FPR = 0% in both groups), yet <b>DI = 0.57</b>: fewer people in B repay, so fewer are approved. When real creditworthiness differs, <b>demographic parity and accuracy clash</b>." },
+      { a: [5, 0], b: [4, 1],
+        es: "Paridad perfecta (50 % y 50 %, DI = 1), pero los errores se reparten distinto: en A se deniega a 2 que pagarían; en B se aprueba a 1 que no pagará. <b>Equalized Odds falla.</b>",
+        en: "Perfect parity (50% and 50%, DI = 1), but the errors fall differently: in A, 2 people who would repay are denied; in B, 1 person who won't repay is approved. <b>Equalized Odds fails.</b>" },
+      { a: [7, 1], b: [4, 0],
+        es: "Todos los que pagan son aprobados en los dos grupos → <b>Equal Opportunity se cumple</b>. Pero en A también se aprueba a un impago (FPR 33 % vs 0 %) → <b>Equalized Odds no</b>. Y DI = 0,50.",
+        en: "Everyone who repays is approved in both groups → <b>Equal Opportunity holds</b>. But in A one defaulter is also approved (FPR 33% vs 0%) → <b>Equalized Odds doesn't</b>. And DI = 0.50." }
     ];
     let cur = -1;
     function place(sc) {
@@ -378,10 +412,10 @@
       put(A, Z.aap, Z.ade, sc.a[0], sc.a[1]);
       put(B, Z.bap, Z.bde, sc.b[0], sc.b[1]);
     }
-    const p0 = (v) => Math.round(v * 100) + " %";
+    const p0 = (v) => Math.round(v * 100) + L(" %", "%");
     const eq = (x, y) => Math.abs(x - y) < 1e-9;
-    function set(i, animate) {
-      if (i === cur) return;
+    function set(i, animate, force) {
+      if (i === cur && !force) return;
       cur = i;
       const sc = SC[i];
       $$(".lab-sc .btn", box).forEach((b) => b.classList.toggle("on", +b.dataset.s === i));
@@ -392,16 +426,17 @@
       $("#l-ta").textContent = p0(ta); $("#l-tb").textContent = p0(tb);
       $("#l-fa").textContent = p0(fa); $("#l-fb").textContent = p0(fb);
       const V = [
-        ["Paridad demográfica", eq(ra, rb)],
+        [L("Paridad demográfica", "Demographic parity"), eq(ra, rb)],
         ["DI = " + fmt(di, 2), di >= 0.8],
         ["Equal Opportunity", eq(ta, tb)],
         ["Equalized Odds", eq(ta, tb) && eq(fa, fb)]
       ];
       $("#l-ver").innerHTML = V.map((v) => `<span class="vd ${v[1] ? "ok" : "no"}${animate ? " pop" : ""}">${v[1] ? "✓" : "✗"} ${v[0]}</span>`).join("");
-      $("#l-msg").innerHTML = sc.msg;
+      $("#l-msg").innerHTML = L(sc.es, sc.en);
     }
     $$(".lab-sc .btn", box).forEach((b) => b.addEventListener("click", () => set(+b.dataset.s, true)));
-    set(0, false);
+    titles(); set(0, false);
+    onLang(() => { titles(); set(cur, false, true); });
   }
 
   /* ---------- 8. Red P6 ---------- */
@@ -410,18 +445,25 @@
     if (!card) return;
     const nodes = $$(".nd", card), spokes = $$(".edges path:not(.ring)", card), cap = $("#net-cap");
     const INFO = [
-      "<b>Explicabilidad · ¿por qué esta salida?</b>LIME, SHAP, contrafácticos. Da motivos concretos a quien supervisa y ayuda a buscar proxies. Sola no prueba causas ni equidad.",
-      "<b>Transparencia · ¿quién puede saber qué?</b>Información adaptada a cada audiencia (afectado, equipo interno, auditor). Se apoya en explicaciones y documentación.",
-      "<b>Documentación · ¿qué datos, qué modelo, qué límites?</b>Datasheets y Model Cards: trazabilidad y la evidencia que necesita el auditor.",
-      "<b>Supervisión humana · ¿quién decide y puede revocar?</b>Una persona cualificada usa explicaciones, métricas y documentación para avalar o revocar la decisión automática.",
-      "<b>Equidad · ¿trata distinto a los grupos?</b>Se mide con métricas por grupo, no con explicaciones. Ningún indicador aislado basta; hace falta contexto."
+      ["<b>Explicabilidad · ¿por qué esta salida?</b>LIME, SHAP, contrafácticos. Da motivos concretos a quien supervisa y ayuda a buscar proxies. Sola no prueba causas ni equidad.",
+       "<b>Explainability · why this output?</b>LIME, SHAP, counterfactuals. Gives concrete reasons to whoever oversees the system and helps hunt for proxies. On its own it proves neither causes nor fairness."],
+      ["<b>Transparencia · ¿quién puede saber qué?</b>Información adaptada a cada audiencia (afectado, equipo interno, auditor). Se apoya en explicaciones y documentación.",
+       "<b>Transparency · who gets to know what?</b>Information tailored to each audience (affected person, internal team, auditor). It relies on explanations and documentation."],
+      ["<b>Documentación · ¿qué datos, qué modelo, qué límites?</b>Datasheets y Model Cards: trazabilidad y la evidencia que necesita el auditor.",
+       "<b>Documentation · what data, what model, what limits?</b>Datasheets and Model Cards: traceability and the evidence the auditor needs."],
+      ["<b>Supervisión humana · ¿quién decide y puede revocar?</b>Una persona cualificada usa explicaciones, métricas y documentación para avalar o revocar la decisión automática.",
+       "<b>Human oversight · who decides and can override?</b>A qualified person uses explanations, metrics and documentation to confirm or override the automated decision."],
+      ["<b>Equidad · ¿trata distinto a los grupos?</b>Se mide con métricas por grupo, no con explicaciones. Ningún indicador aislado basta; hace falta contexto.",
+       "<b>Fairness · does it treat groups differently?</b>Measured with per-group metrics, not with explanations. No single indicator is enough; context is needed."]
     ];
-    let auto = null;
+    let auto = null, curK = 0;
     const set = (k) => {
+      curK = k;
       nodes.forEach((n, i) => n.classList.toggle("on", i === k));
       spokes.forEach((p, i) => p.classList.toggle("hot", i === k));
-      cap.innerHTML = INFO[k];
+      cap.innerHTML = L(INFO[k][0], INFO[k][1]);
     };
+    onLang(() => set(curK));
     const stop = () => { if (auto) { clearInterval(auto); auto = null; } };
     nodes.forEach((n, i) => {
       n.addEventListener("click", () => { stop(); set(i); });
@@ -574,6 +616,146 @@
           "Porque el Reglamento europeo de IA prohíbe usarlos en banca."],
       a: 1, why: "Las herramientas miden paridades; no deciden si una diferencia está justificada ni prevén situaciones fuera de distribución." }
   ];
+
+  // Traducción al inglés: mismo orden de preguntas y de opciones (la respuesta correcta «a» es la misma).
+  const QEN = [
+    { q: "What distinguishes an interpretable model from a post hoc explanation?",
+      o: ["The interpretable model is understood through its own structure; the post hoc one explains a complex model's output afterwards.",
+          "The interpretable model always performs worse than a complex one, which is why in banking you must always add post hoc explanations before deploying it.",
+          "The post hoc explanation is calculated before the model is trained.",
+          "None: LIME turns any model into an interpretable one."],
+      why: "A small logistic regression or a shallow tree can be read directly (coefficients, rules). A Random Forest needs post hoc techniques such as LIME or SHAP. More complexity doesn't guarantee better performance." },
+    { q: "Why is explainability important in a credit-scoring system?",
+      o: ["Because it increases the model's accuracy.",
+          "To be able to justify and review high-impact decisions and detect learnt biases.",
+          "Because once explained, the model is already fair and lawful, so audits and human oversight can be dropped.",
+          "Because it lets you remove the decision threshold."],
+      why: "Without an explanation you can't justify a denial or check whether the model learnt historical biases. But explaining guarantees neither fairness nor compliance." },
+    { q: "You want to know why one specific person's application was denied. What kind of explanation do you need?",
+      o: ["Local", "Global", "A mean of |SHAP| over the whole test set", "A fairness metric between groups"],
+      why: "Local = one record and one output. Global = the model's patterns across a population (e.g. the mean of |SHAP|)." },
+    { q: "How does LIME produce its explanation?",
+      o: ["It splits the model's output exactly among the variables using Shapley values over every possible coalition.",
+          "It perturbs the case, weights the samples by proximity and fits a simple linear model that imitates the original.",
+          "It retrains the forest, removing one variable at a time.",
+          "It reads the internal rules of every tree."],
+      why: "LIME builds a local surrogate g. Its weights belong to g, not to the forest, and only hold near the case." },
+    { q: "The forest gives an application 0.444 (threshold 0.50) and the LIME surrogate gives 0.510, with a weighted R² of 0.422. What do you do?",
+      o: ["Approve: LIME is more interpretable, so its score takes precedence.",
+          "Nothing: an R² of 0.422 means a perfect fit.",
+          "Keep the forest's output and treat the disagreement as a reason to distrust the explanation.",
+          "Replace the forest with LIME's model as the final classifier for all future applications."],
+      why: "The decision is the real model's, f(x). The surrogate crossing the threshold shows it is unfaithful near this case: read its bars with caution." },
+    { q: "What does LIME's weighted R² measure?",
+      o: ["How closely the surrogate matches the model on the perturbations",
+          "The Random Forest's accuracy",
+          "The customer's probability of default",
+          "Fairness between groups"],
+      why: "It's a fidelity measure: 1 = perfect imitation; 0 = no better than predicting the mean; negative = worse." },
+    { tag: "P2 · calculation", q: "With φ₀ = 0.70 and SHAP contributions −0.15, −0.08, +0.05 and −0.04, what is the score and the decision (threshold 0.50)?",
+      o: ["0.92 → approved", "0.48 → denied", "0.52 → approved", "0.70 → approved: the baseline doesn't change"],
+      why: "Additivity: f(x) = φ₀ + Σφᵢ = 0.70 − 0.15 − 0.08 + 0.05 − 0.04 = 0.48 < 0.50." },
+    { q: "What does a SHAP value of −0.144 for “current account” mean in one record?",
+      o: ["That if the customer changes current account, their score will rise by exactly 0.144 and they'll get the loan.",
+          "That, in that record, it lowers the favourable score by 0.144 relative to the baseline.",
+          "That 14.4% of customers are denied because of their current account.",
+          "That the variable is unimportant because it is negative."],
+      why: "It's an attribution within that record's breakdown. It isn't causal: it doesn't predict the effect of changing the variable." },
+    { tag: "P2 · calculation", q: "A variable has SHAP −0.10 in one application and +0.10 in another. What is its global importance (mean of |SHAP|)?",
+      o: ["0: the variable has no influence on the model", "0.20", "0.10", "−0.10"],
+      why: "(|−0.10| + |+0.10|) / 2 = 0.10. The signed mean would be 0 and would hide that the variable moves the scores. Global importance measures magnitude, not direction." },
+    { q: "Which statement about LIME and TreeSHAP is correct?",
+      o: ["LIME is exact and TreeSHAP only approximates.",
+          "Used together and with several seeds, they prove which variables cause default and guarantee a fair decision.",
+          "TreeSHAP exactly rebuilds the forest's output; LIME only approximates it.",
+          "Neither needs a baseline score."],
+      why: "With TreeSHAP, f(x) = φ₀ + Σφᵢ holds. LIME is a surrogate whose fidelity has to be measured. Neither proves causality or fairness." },
+    { tag: "Clarification", q: "According to the teaching staff's clarification, what do LIME and SHAP NOT guarantee?",
+      o: ["Information about which variables matter in a specific prediction and in the model's global behaviour.",
+          "Causal relationships or fair decisions.",
+          "A way to guide the review of a case.",
+          "An approximation or breakdown of the output."],
+      why: "They help you understand how the model behaves, but they don't prove causality or guarantee fairness." },
+    { q: "What is a counterfactual explanation?",
+      o: ["The smallest feasible change that would flip the model's decision.",
+          "The mean of |SHAP| for each variable.",
+          "A heat map over an image (Grad-CAM).",
+          "A local linear model trained on perturbations."],
+      why: "E.g. “with a different, consistent amount and term, you'd be approved”. It must be plausible and actionable. Grad-CAM is for images; the local linear model is LIME." },
+    { q: "A bank removes “sex” and “age” from the model. Why can there still be bias?",
+      o: ["Because of correlated proxy variables that rebuild them.",
+          "Because the Random Forest automatically adds the removed columns back in during training.",
+          "Because removing columns raises accuracy.",
+          "There can't be: without the sensitive attribute there is no discrimination."],
+      why: "Housing, employment history or postcode can correlate with the protected attribute and bring the bias back indirectly." },
+    { q: "What distinguishes Reweighing from threshold optimisation (ThresholdOptimizer)?",
+      o: ["Both modify the original data values.",
+          "Reweighing adjusts per-group thresholds; ThresholdOptimizer retrains the model.",
+          "Reweighing acts before training (example weights); threshold optimisation acts afterwards, without touching the model.",
+          "Both remove the sensitive attribute from the dataset."],
+      why: "Pre-processing: reweight the examples. Post-processing: per-group thresholds under a fairness constraint (e.g. Equalized Odds)." },
+    { tag: "P4 · calculation", q: "Approval rate: 45% for women and 75% for men. How do you interpret the Disparate Impact?",
+      o: ["1.67 → the model favours women over men", "0.60 → below 0.8: a sign to investigate", "0.60 → proof of unlawful discrimination", "0.30 → an acceptable difference"],
+      why: "DI = 0.45 / 0.75 = 0.60. Below 0.8 is a warning sign that calls for more analysis; on its own it doesn't prove discrimination." },
+    { q: "What distinguishes demographic parity from Equalized Odds?",
+      o: ["Parity compares approval rates; Equalized Odds compares TPR and FPR, taking reality Y into account.",
+          "They're the same metric under different names.",
+          "Parity requires equal TPR and Equalized Odds an equal approval rate.",
+          "Equalized Odds can only be calculated for interpretable models, whereas demographic parity works for any model."],
+      why: "Parity: equal P(Ŷ=1 | A) across groups, ignoring Y. Equalized Odds: equal true and false positive rates. TPR only = Equal Opportunity." },
+    { q: "A classifier makes no errors at all. Does it always satisfy demographic parity?",
+      o: ["Yes: with no errors, every group gets exactly the same approval rate and the DI is 1.",
+          "No: if real creditworthiness differs between groups, so do their approval rates.",
+          "Yes, as long as the DI is 0.8.",
+          "No, because it also fails Equalized Odds."],
+      why: "A perfect classifier has TPR = 100% and FPR = 0% in every group (it satisfies Equalized Odds), but approves each group according to its real creditworthiness. That's why the metrics can clash." },
+    { tag: "P4 · calculation", q: "A model has 76.4% accuracy but only catches 36% of the risky customers. Why does it deserve a review?",
+      o: ["It doesn't: it beats the 70% you get by approving everyone.",
+          "Because balanced accuracy is always higher than accuracy.",
+          "Overall accuracy hides that it fails on the risky class, whose errors are the most expensive.",
+          "Because accuracy and ROC-AUC should always match in a well-calibrated model, and here they don't."],
+      why: "Balanced accuracy = (93.7 + 36.0) / 2 ≈ 64.9%. Approving everyone would already give 70% accuracy (50% balanced). And approving someone who won't repay costs far more." },
+    { q: "In credit scoring (positive = approve), why does a false positive usually weigh more than a false negative?",
+      o: ["Because a false positive means denying credit to a creditworthy customer who would have repaid it.",
+          "Because it's always the most frequent error.",
+          "It means approving someone who won't repay: the capital is lost, not just the interest.",
+          "Because regulations prohibit false negatives."],
+      why: "FP = an actual default (loss of capital). FN = a creditworthy customer lost (opportunity cost)." },
+    { q: "What phases does a complete algorithmic audit have?",
+      o: ["Calculating accuracy and ROC-AUC on the test set.",
+          "Data, model/code, and governance and impact.",
+          "Training, validation and deployment, reviewed by the same team that built the model.",
+          "Generating LIME and SHAP explanations for every application."],
+      why: "Data (provenance, representativeness, proxies), model (performance by group, fairness, robustness) and governance (human oversight, documentation, compliance). It must be independent." },
+    { q: "An external auditor can only send requests to the API and see the responses. What can they do?",
+      o: ["Review how representative the training dataset is.",
+          "Inspect the model's source code and weights.",
+          "Measure differences between groups in the outputs, without seeing data or pipeline.",
+          "Certify the system's legal compliance."],
+      why: "This is a black-box audit. A white-box audit gives access to code, data and weights (in secure environments), but doesn't guarantee compliance on its own either." },
+    { q: "Which document describes a dataset's origin, composition, collection and limitations?",
+      o: ["Model Card", "Datasheet for Datasets", "Confusion matrix", "SHAP force plot"],
+      why: "Datasheet = the dataset's fact sheet. Model Card = the model's fact sheet: intended use, performance broken down by group, ethical considerations and caveats." },
+    { q: "How do explainability, transparency, fairness, documentation and human oversight relate?",
+      o: ["Explainability replaces the others: if every decision comes with its SHAP explanation, it's already reviewed, documented and free of discrimination.",
+          "They complement each other: each covers something the others don't, and an audit needs them all.",
+          "Fairness and documentation only matter if the model is interpretable.",
+          "None of them is needed if the model has high accuracy."],
+      why: "Explainable ≠ fair ≠ compliant. A useful attribution comes with documentation, evaluation metrics and a route for human review." },
+    { q: "In tiered transparency, what does the affected customer receive?",
+      o: ["Full access to the code and training data.",
+          "The main reasons for the decision and which changes could reverse it.",
+          "The internal SHAP dashboards in real time.",
+          "Nothing, because trade secrets prevent it."],
+      why: "Public: reasons + counterfactuals + a simplified Model Card, with no code or weights. Internal: SHAP dashboards and metrics. Auditors/regulator: full access under confidentiality." },
+    { q: "Why don't Fairlearn or AIF360 replace human oversight?",
+      o: ["Because they can't calculate Disparate Impact.",
+          "They measure numerical differences in past data, but don't weigh up context or new cases.",
+          "Because they only work with white-box models and almost no bank gives access to its source code.",
+          "Because the EU AI Act bans their use in banking."],
+      why: "The tools measure parities; they don't decide whether a difference is justified or anticipate out-of-distribution situations." }
+  ];
+  QEN.forEach((e, i) => { Q[i].en = e; });
 
   lime();
   fidelity();

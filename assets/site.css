@@ -62,6 +62,22 @@ a.tab:hover{border-color:var(--line);background:var(--surface)}
   .tabs{order:3;flex-basis:100%;justify-content:flex-start;margin:0 -16px;padding:0 16px}
   .brand{flex:1}
 }
+@media (max-width:440px){
+  .top-in{gap:8px}
+  .top-act{gap:4px}
+  .xs-hide{display:none}
+}
+
+/* ---------- idioma: <t-es>/<t-en> (HTML) y .l-es/.l-en (SVG) ---------- */
+html[data-lang="en"] t-es,html[data-lang="en"] .l-es,
+html:not([data-lang="en"]) t-en,html:not([data-lang="en"]) .l-en{display:none!important}
+.btn.lang{gap:2px;padding:3px}
+.lang b{font-size:11.5px;font-weight:750;letter-spacing:.04em;padding:2px 7px;border-radius:999px;color:var(--muted);transition:background .25s,color .25s}
+html:not([data-lang="en"]) .lang .lg-es,html[data-lang="en"] .lang .lg-en{background:var(--text);color:var(--bg)}
+/* término del examen en español, dentro del texto en inglés */
+.esx{font-style:italic;font-weight:500;color:var(--muted)}
+.esx::before{content:"("}
+.esx::after{content:")"}
 
 /* ---------- botones ---------- */
 .btn{font:inherit;font-size:14px;font-weight:600;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:6px;line-height:1.2}

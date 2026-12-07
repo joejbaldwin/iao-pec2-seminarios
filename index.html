@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PEC 2 · Seminarios</title>
 <meta name="description" content="Resúmenes visuales de los seminarios 01–08 de IA en las Organizaciones para la PEC 2.">
-<script>try{var t=localStorage.getItem("pec2-theme");if(t)document.documentElement.setAttribute("data-theme",JSON.parse(t))}catch(e){}document.documentElement.classList.add("js")</script>
+<script>try{var d=document.documentElement,t=localStorage.getItem("pec2-theme"),l=localStorage.getItem("pec2-lang");if(t)d.setAttribute("data-theme",JSON.parse(t));if(l&&JSON.parse(l)==="en"){d.setAttribute("data-lang","en");d.lang="en"}}catch(e){}document.documentElement.classList.add("js")</script>
 <link rel="stylesheet" href="assets/site.css">
 <style>
 .sem-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;margin-top:26px}
@@ -20,38 +20,44 @@ a.sem:hover{transform:translateY(-3px);border-color:var(--accent)}
 .sem.soon small{color:var(--muted)}
 </style>
 </head>
-<body data-sem="">
+<body data-sem="" data-title-en="PEC 2 · Seminars">
 <header class="top">
   <div class="top-in">
-    <a class="brand" href="index.html">PEC 2 · <span>Seminarios</span></a>
-    <nav class="tabs" id="tabs" aria-label="Seminarios"></nav>
+    <a class="brand" href="index.html">PEC 2 · <span><t-es>Seminarios</t-es><t-en>Seminars</t-en></span></a>
+    <nav class="tabs" id="tabs" aria-label="Seminarios" data-aria-en="Seminars"></nav>
     <div class="top-act">
-      <a class="btn sm" href="https://joejbaldwin.github.io/iao-pec2-quiz/" target="_blank" rel="noopener">Test PEC 2 ↗</a>
-      <button class="btn sm" id="theme" aria-label="Cambiar tema claro u oscuro">◐</button>
+      <a class="btn sm" href="https://joejbaldwin.github.io/iao-pec2-quiz/" target="_blank" rel="noopener"><t-es>Test <span class="xs-hide">PEC 2 </span>↗</t-es><t-en><span class="xs-hide">PEC 2 </span>Quiz ↗</t-en></a>
+      <button class="btn sm lang" id="lang" aria-label="Idioma / Language"><b class="lg-es">ES</b><b class="lg-en">EN</b></button>
+      <button class="btn sm" id="theme" aria-label="Cambiar tema claro u oscuro" data-aria-en="Toggle light or dark theme">◐</button>
     </div>
   </div>
   <div class="prog"><i id="prog"></i></div>
 </header>
 <main>
   <section class="hero">
-    <div class="eyebrow">IA en las Organizaciones · PEC 2</div>
-    <h1>Seminarios 01–08, sin relleno</h1>
-    <p class="lead">Solo la teoría que entra: qué es cada técnica, para qué sirve y sus límites. Visualizaciones, trampas típicas y un test al final de cada seminario.</p>
+    <div class="eyebrow"><t-es>IA en las Organizaciones · PEC 2</t-es><t-en>AI in Organisations · PEC 2</t-en></div>
+    <h1><t-es>Seminarios 01–08, sin relleno</t-es><t-en>Seminars 01–08, no filler</t-en></h1>
+    <p class="lead"><t-es>Solo la teoría que entra: qué es cada técnica, para qué sirve y sus límites. Visualizaciones, trampas típicas y un test al final de cada seminario.</t-es><t-en>Only the theory that's examined: what each technique is, what it's for and its limits. Visuals, common pitfalls and a quiz at the end of each seminar. The PEC itself is in Spanish, so switch back to ES to practise the exam wording.</t-en></p>
   </section>
   <div class="sem-grid stagger" id="grid"></div>
 </main>
-<footer class="foot">Basado en las wikis de los seminarios y las preguntas guía del profesorado.</footer>
+<footer class="foot"><t-es>Basado en las wikis de los seminarios y las preguntas guía del profesorado.</t-es><t-en>Based on the seminar wikis and the teaching staff's guiding questions.</t-en></footer>
 <script src="assets/site.js"></script>
 <script>
 (function(){
-  var g=document.getElementById("grid");
-  (window.SEMINARS||[]).forEach(function(s,i){
-    var el=document.createElement(s.ready?"a":"div");
-    el.className="sem "+(s.ready?"ready":"soon");
-    if(s.ready)el.href=s.id+".html";
-    el.innerHTML="<b>S"+(i+1)+"</b><span>"+s.t+"</span><small>"+(s.ready?"Listo →":"Pendiente")+"</small>";
-    g.appendChild(el);
-  });
+  var g=document.getElementById("grid"),L=window.L;
+  function draw(){
+    g.innerHTML="";
+    (window.SEMINARS||[]).forEach(function(s,i){
+      var el=document.createElement(s.ready?"a":"div");
+      el.className="sem "+(s.ready?"ready":"soon");
+      if(s.ready)el.href=s.id+".html";
+      el.innerHTML="<b>S"+(i+1)+"</b><span>"+L(s.t,s.en)+"</span><small>"+(s.ready?L("Listo →","Ready →"):L("Pendiente","Coming soon"))+"</small>";
+      g.appendChild(el);
+    });
+  }
+  draw();
+  document.addEventListener("langchange",draw);
 })();
 </script>
 </body>
