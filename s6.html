@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S6 · IA explicable y auditoría</title>
+<meta name="description" content="PEC 2 · Seminario 06: explicabilidad (LIME, SHAP), sesgo, métricas de equidad, auditoría algorítmica. Resumen visual con test.">
+<script>try{var t=localStorage.getItem("pec2-theme");if(t)document.documentElement.setAttribute("data-theme",JSON.parse(t))}catch(e){}document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="assets/site.css">
+<link rel="stylesheet" href="assets/s6.css">
+</head>
+<body data-sem="s6">
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html">PEC 2 · <span>Seminarios</span></a>
+    <nav class="tabs" id="tabs" aria-label="Seminarios"></nav>
+    <div class="top-act">
+      <a class="btn sm" href="https://joejbaldwin.github.io/iao-pec2-quiz/" target="_blank" rel="noopener">Test PEC 2 ↗</a>
+      <button class="btn sm" id="theme" aria-label="Cambiar tema claro u oscuro">◐</button>
+    </div>
+  </div>
+  <div class="prog"><i id="prog"></i></div>
+</header>
+
+<main>
+
+<!-- ============ PORTADA ============ -->
+<section class="hero">
+  <div class="eyebrow">Seminario 06 · PEC 2</div>
+  <h1>IA explicable, transparencia y auditoría algorítmica</h1>
+  <p class="lead">Caso: un <b>Random Forest</b> puntúa solicitudes de crédito. ¿Por qué dio esa puntuación? ¿Trata igual a todos los grupos? ¿Cómo se audita?</p>
+  <div class="chips"><span class="chip">≈ 15 min</span><span class="chip">6 preguntas guía</span><span class="chip">25 preguntas tipo test</span></div>
+  <nav class="toc" aria-label="Secciones">
+    <a href="#explicar"><span>01</span>Explicar</a>
+    <a href="#lime"><span>02</span>LIME</a>
+    <a href="#shap"><span>03</span>SHAP</a>
+    <a href="#comparar"><span>04</span>LIME vs SHAP</a>
+    <a href="#exactitud"><span>05</span>Exactitud</a>
+    <a href="#sesgo"><span>06</span>Sesgo</a>
+    <a href="#equidad"><span>07</span>Equidad</a>
+    <a href="#auditoria"><span>08</span>Auditoría</a>
+    <a href="#conexion"><span>09</span>Todo conectado</a>
+    <a href="#trampas"><span>10</span>Trampas</a>
+    <a href="#quiz"><span>11</span>Test</a>
+  </nav>
+</section>
+
+<div class="g2" style="margin-top:22px">
+  <div class="card reveal essentials">
+    <h4>Lo esencial en 30 segundos</h4>
+    <ol class="ess">
+      <li><b>Explicar no es demostrar.</b> LIME y SHAP describen cómo el modelo llega a una salida. No prueban causas ni garantizan equidad.</li>
+      <li><b>LIME aproxima, SHAP reparte.</b> LIME entrena un imitador local (hay que medir su fidelidad). SHAP reparte la salida exacta: <span class="math">f(x) = φ₀ + Σφᵢ</span>.</li>
+      <li><b>Quitar el atributo sensible no basta:</b> las variables proxy lo reconstruyen.</li>
+      <li><b>Cada métrica de equidad mide otra cosa</b> (aprobaciones vs errores). Pueden chocar y ninguna sola certifica que no hay discriminación.</li>
+      <li><b>Auditar = evidencias técnicas + documentación + supervisión humana.</b></li>
+    </ol>
+  </div>
+  <div class="card reveal" id="guia">
+    <h4>Preguntas guía del profesor</h4>
+    <ol class="guide">
+      <li><span class="tag">P1</span> ¿Por qué importa la explicabilidad? Modelos interpretables vs explicaciones de modelos complejos. <a href="#explicar">01</a></li>
+      <li><span class="tag">P2</span> Explicar predicciones individuales y el comportamiento global: fundamentos y límites. <a href="#lime">02</a>–<a href="#comparar">04</a></li>
+      <li><span class="tag">P3</span> ¿Cómo aparecen los sesgos y cómo se detectan y reducen? <a href="#sesgo">06</a></li>
+      <li><span class="tag">P4</span> ¿Cómo se evalúa la equidad? Qué mide cada métrica y sus límites. <a href="#exactitud">05</a> <a href="#equidad">07</a></li>
+      <li><span class="tag">P5</span> ¿Qué es la auditoría algorítmica y qué hay que analizar? <a href="#auditoria">08</a></li>
+      <li><span class="tag">P6</span> Relación entre explicabilidad, transparencia, equidad, documentación y supervisión humana. <a href="#conexion">09</a></li>
+    </ol>
+  </div>
+</div>
+
+<!-- ============ 01 EXPLICAR ============ -->
+<section class="sec" id="explicar">
+  <header class="sec-h"><span class="sec-n">01</span><div><h2>¿Por qué explicar un modelo?</h2><div class="tags"><a class="tag" href="#guia">P1</a></div></div></header>
+
+  <p>En crédito, empleo o justicia la decisión afecta a personas. Hay que poder <b>justificar</b> una denegación, <b>detectar sesgos</b> aprendidos de los datos y <b>permitir que una persona revise</b> la decisión. Si no, el modelo es un riesgo operativo, reputacional y legal.</p>
+
+  <div class="card reveal spectrum-card">
+    <div class="spec-ends"><span>Interpretable<small>se lee directamente</small></span><span>Caja negra<small>necesita explicación post hoc</small></span></div>
+    <div class="spec" id="spec">
+      <div class="spec-bar"></div>
+      <div class="spec-m" style="--x:9%;--d:.1s"><i></i><span>Regresión logística pequeña</span></div>
+      <div class="spec-m" style="--x:33%;--d:.35s"><i></i><span>Árbol poco profundo</span></div>
+      <div class="spec-m" style="--x:66%;--d:.6s"><i></i><span>Random Forest</span></div>
+      <div class="spec-m" style="--x:91%;--d:.85s"><i></i><span>Red neuronal profunda</span></div>
+      <div class="spec-brace"><span>LIME · SHAP · contrafácticos</span></div>
+    </div>
+  </div>
+
+  <div class="g2" style="margin-top:14px">
+    <div class="card reveal">
+      <h4>Modelo interpretable <span class="muted">(intrínseco)</span></h4>
+      <p>Se entiende por su propia estructura: <b>coeficientes</b> (regresión logística) o <b>reglas</b> (árbol poco profundo). Ojo: deja de ser legible con muchas variables, interacciones o transformaciones.</p>
+    </div>
+    <div class="card reveal">
+      <h4>Explicación post hoc</h4>
+      <p>El modelo es complejo y se explica <b>una salida ya calculada</b> con otra técnica (LIME, SHAP, contrafácticos). La explicación es una capa añadida, no el modelo.</p>
+    </div>
+  </div>
+
+  <div class="key reveal"><p><b>Dilema de la caja negra:</b> más complejo no siempre es mejor. La ganancia de rendimiento puede ser grande, pequeña o nula. Compáralo con un modelo interpretable bajo el mismo protocolo, y pesa también el coste de los errores y la necesidad de revisión.</p></div>
+
+  <h3>Dos ejes para clasificar una explicación</h3>
+  <div class="g2 stagger">
+    <div class="axis-card">
+      <div class="axis-pair"><b>Local</b><span>Un registro, una salida.<em>«¿Por qué denegaron a esta persona?»</em></span></div>
+      <div class="axis-pair"><b>Global</b><span>Patrones del modelo en una población.<em>«¿Qué variables pesan en general?»</em></span></div>
+    </div>
+    <div class="axis-card">
+      <div class="axis-pair"><b>Agnóstica</b><span>Solo consulta predicciones; vale para cualquier modelo.<em>LIME</em></span></div>
+      <div class="axis-pair"><b>Específica</b><span>Usa la estructura interna del modelo.<em>TreeSHAP (árboles)</em></span></div>
+    </div>
+  </div>
+  <p class="muted" style="margin-top:12px"><b>Audiencia:</b> la persona afectada necesita una explicación comprensible y un canal para reclamar. El analista necesita saber qué salida se explica, con qué referencia y qué comprobaciones se hicieron.</p>
+
+  <details class="card" style="margin-top:14px">
+    <summary>Repaso rápido: el modelo del caso</summary>
+    <ul class="ticks">
+      <li><b>Random Forest:</b> muchos árboles; cada uno se entrena con una muestra <i>bootstrap</i> y, en cada división, mira un subconjunto aleatorio de variables. La puntuación final es la <b>media</b> de los árboles → difícil de leer a mano.</li>
+      <li>Sale una <b>puntuación favorable</b> entre 0 y 1. Un <b>umbral</b> (0,50) la convierte en decisión: ≥ 0,50 aprobar, &lt; 0,50 denegar.</li>
+      <li><code>max_depth=None</code>: sin límite de profundidad. El árbol crece mientras haya divisiones válidas y cada hoja tenga al menos 4 ejemplos (<code>min_samples_leaf=4</code>).</li>
+      <li>Se quitaron edad, sexo/estado civil y trabajador extranjero… pero otras variables pueden seguir asociadas a ellos (→ <a href="#sesgo">proxies</a>).</li>
+    </ul>
+  </details>
+</section>
+
+<!-- ============ 02 LIME ============ -->
+<section class="sec" id="lime">
+  <header class="sec-h"><span class="sec-n">02</span><div><h2>LIME: un imitador local</h2><div class="tags"><a class="tag" href="#guia">P2</a><span class="tag">local · agnóstico</span></div></div></header>
+
+  <div class="acro stagger">
+    <div><b>L</b>ocal<span>explica un caso</span></div>
+    <div><b>I</b>nterpretable<span>pocas condiciones legibles</span></div>
+    <div><b>M</b>odel-agnostic <b>E</b>xplanations<span>solo pregunta al modelo</span></div>
+  </div>
+
+  <div class="card lime-card" id="lime-box">
+    <div class="lime-canvas"><canvas id="lime-cv" aria-label="Animación: LIME genera perturbaciones alrededor de un caso, las pondera por cercanía y ajusta una frontera lineal local"></canvas></div>
+    <ol class="lime-steps" id="lime-steps">
+      <li><b>1</b> Elige el caso <span class="math">x</span></li>
+      <li><b>2</b> Genera perturbaciones (variantes artificiales)</li>
+      <li><b>3</b> El modelo <span class="math">f</span> puntúa cada una</li>
+      <li><b>4</b> Pondera por cercanía a <span class="math">x</span> (<span class="math">πₓ</span>)</li>
+      <li><b>5</b> Ajusta un modelo lineal <span class="math">g</span> (sustituto)</li>
+    </ol>
+    <div class="lime-foot">
+      <div class="legend"><span><i class="sw ok"></i>zona aprobar</span><span><i class="sw no"></i>zona denegar</span><span><i class="ln real"></i>frontera real de <span class="math">f</span></span><span><i class="ln g"></i>frontera de <span class="math">g</span></span></div>
+      <button class="btn sm" id="lime-play">↻ Repetir</button>
+    </div>
+  </div>
+  <p class="muted" style="font-size:14px;margin-top:8px">Fíjate: cerca de <span class="math">x</span> la línea imita bien la curva; lejos, no. Por eso la explicación es <b>local</b>.</p>
+
+  <div class="card reveal">
+    <div class="formula">g = argmin<sub>g</sub>&nbsp; L(f, g, πₓ) + Ω(g)</div>
+    <div class="formula-legend"><span><b>L</b> error de g imitando a f, ponderado por cercanía</span><span><b>πₓ</b> peso según proximidad a x</span><span><b>Ω</b> penaliza la complejidad</span></div>
+  </div>
+
+  <div class="g2" style="margin-top:14px">
+    <div class="card reveal">
+      <h4>Cómo leer las barras</h4>
+      <ul class="ticks">
+        <li><b class="up">+</b> sube la puntuación favorable <b>del sustituto</b>; <b class="down">−</b> la baja.</li>
+        <li>Son pesos de <span class="math">g</span>, <b>no</b> del bosque, y <b>no</b> son causales.</li>
+        <li>«duración &gt; 24 meses» es una condición de la explicación, no una regla del banco.</li>
+      </ul>
+    </div>
+    <div class="card reveal">
+      <h4>¿Es fiable? Mide su fidelidad</h4>
+      <ul class="ticks">
+        <li><b>R² ponderado</b>: 1 = imita perfecto · 0 = no mejora predecir la media · &lt; 0 = peor.</li>
+        <li>Compara <span class="math">g(x)</span> con la salida real <span class="math">f(x)</span>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <h3>Caso real: el sustituto cruza el umbral</h3>
+  <div class="card fid" id="fid">
+    <div class="fid-track">
+      <div class="fid-zone no">Denegar</div><div class="fid-zone ok">Aprobar</div>
+      <div class="fid-thr"><span>umbral 0,50</span></div>
+      <div class="fid-pt forest"><b class="num">0,444</b><small>Bosque <span class="math">f(x)</span></small></div>
+      <div class="fid-pt lime"><b class="num">0,510</b><small>LIME <span class="math">g(x)</span></small></div>
+      <div class="fid-flash">¡cruza el umbral!</div>
+    </div>
+    <div class="r2">
+      <span>R² ponderado</span>
+      <div class="r2-bar"><i></i></div>
+      <b class="num">0,422</b>
+    </div>
+  </div>
+  <div class="key reveal"><p><b>Si LIME y el modelo discrepan, manda el modelo.</b> La decisión es la del bosque (0,444 → denegar). El desacuerdo dice que el sustituto es poco fiel cerca de este caso: lee sus barras con cautela y contrasta con otro método.</p></div>
+
+  <div class="warn reveal">
+    <p><b>Limitaciones de LIME</b></p>
+    <ul class="ticks x">
+      <li>Las perturbaciones son artificiales: pueden crear combinaciones irreales (p. ej. importe y duración incoherentes).</li>
+      <li>Depende de cómo se representan las variables, de las muestras generadas y de la <b>semilla</b> → puede ser inestable.</li>
+      <li>Repetir semillas y comparar <span class="math">g(x)</span> con <span class="math">f(x)</span> ayuda, pero no demuestra que valga para toda la población.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 03 SHAP ============ -->
+<section class="sec" id="shap">
+  <header class="sec-h"><span class="sec-n">03</span><div><h2>SHAP: repartir la puntuación</h2><div class="tags"><a class="tag" href="#guia">P2</a><span class="tag">local + global</span></div></div></header>
+
+  <div class="game reveal">
+    <div class="game-icons" aria-hidden="true"><span>👥</span><span>→</span><span>🏆</span></div>
+    <p><b>Idea de la teoría de juegos cooperativos:</b> las variables son <b>jugadores</b> y la predicción es el <b>premio</b>. Los valores de Shapley reparten el premio según lo que aporta cada jugador.</p>
+  </div>
+
+  <div class="card reveal">
+    <div class="formula big">f(x) = φ₀ + Σ φᵢ</div>
+    <div class="formula-legend"><span><b>φ₀</b> referencia (puntuación base)</span><span><b>φᵢ</b> aportación de la variable i en este caso</span><span><b>Σ</b> la suma reconstruye la salida exacta</span></div>
+  </div>
+
+  <h3>Caso real: por qué se deniega la solicitud 529</h3>
+  <div class="card wf-card" id="wf-card">
+    <div class="wf-head"><span>Puntuación acumulada</span><b class="num" id="wf-run">0,700</b><button class="btn sm" id="wf-play">↻ Repetir</button></div>
+    <div class="wf" id="wf"></div>
+    <div class="wf-result" id="wf-res"><span class="math">0,700 − 0,144 − 0,079 + 0,033 + 0,033 − 0,099 = 0,444</span> → por debajo de 0,50 → <b class="down">denegación simulada</b></div>
+  </div>
+  <p class="muted" style="font-size:14px;margin-top:8px">LIME destacó los mismos dos factores (cuenta corriente y duración), pero solo SHAP reconstruye la puntuación exacta.</p>
+
+  <div class="g2" style="margin-top:6px">
+    <div class="card reveal">
+      <h4>Cómo se calcula (la idea)</h4>
+      <p>Para cada variable se compara la salida <b>con</b> y <b>sin</b> ella en todas las <b>coaliciones</b> (subconjuntos) de las demás, y se promedian esas diferencias con pesos de Shapley. No se reentrena el modelo.</p>
+      <p class="muted math" style="font-size:15px">φᵢ = Σ<sub>S</sub> |S|!(m−|S|−1)!/m! · [v(S∪{i}) − v(S)]</p>
+      <p class="muted" style="font-size:13px">No hace falta calcularla: es una media ponderada de aportaciones marginales.</p>
+    </div>
+    <div class="card reveal">
+      <h4>TreeSHAP</h4>
+      <p>Probar todas las coaliciones es carísimo. <b>TreeSHAP</b> aprovecha la estructura de los árboles para hacerlo de forma eficiente, y la suma <b>reconstruye exactamente</b> la salida del bosque (se puede comprobar en el código).</p>
+      <h4 style="margin-top:12px">Leer un valor</h4>
+      <p><b>φ = −0,144</b> en cuenta corriente → en la descomposición de <b>este</b> registro baja la puntuación 0,144 respecto a la referencia. <b>No</b> dice que cambiar esa variable produzca ese efecto.</p>
+    </div>
+  </div>
+
+  <h3>De local a global: media de |φ|</h3>
+  <div class="card absdemo" id="absdemo">
+    <div class="seg" role="group" aria-label="Tipo de media">
+      <button class="btn sm on" data-m="signed">Media con signo</button>
+      <button class="btn sm" data-m="abs">Media de |φ|</button>
+    </div>
+    <div class="ad">
+      <div class="ad-row"><span>Solicitud 1</span><div class="ad-track"><i class="ad-zero"></i><i class="ad-bar a"></i></div><b class="num ad-v1">−0,10</b></div>
+      <div class="ad-row"><span>Solicitud 2</span><div class="ad-track"><i class="ad-zero"></i><i class="ad-bar b"></i></div><b class="num">+0,10</b></div>
+      <div class="ad-row res"><span>Media</span><div class="ad-track"><i class="ad-zero"></i><i class="ad-bar r"></i></div><b class="num ad-res">0</b></div>
+    </div>
+    <p class="ad-msg" id="ad-msg">Los signos se cancelan: parece que la variable no importa… pero movió las dos puntuaciones.</p>
+  </div>
+  <div class="key reveal"><p><b>Importancia global</b> = media de |φ| sobre el conjunto de prueba. Mide <b>magnitud media</b>: no dirección, ni causalidad, ni equidad. Ej.: 0,089 en cuenta corriente = mueve la puntuación favorable <b>8,9 puntos de media</b> (no «8,9 % de aprobaciones»).</p></div>
+
+  <div class="warn reveal">
+    <p><b>SHAP depende de:</b> la referencia φ₀ · cómo se tratan las variables ausentes y correlacionadas · la codificación. Con <i>one-hot</i>, cada categoría recibe su propio φ y se suman para dar una barra por variable: la suma se conserva, pero no es lo mismo que tratar el grupo como un único jugador.</p>
+  </div>
+</section>
+
+<!-- ============ 04 COMPARAR ============ -->
+<section class="sec" id="comparar">
+  <header class="sec-h"><span class="sec-n">04</span><div><h2>LIME vs SHAP (y otras técnicas)</h2><div class="tags"><a class="tag" href="#guia">P2</a></div></div></header>
+
+  <div class="card reveal t-wrap">
+    <table class="t vs">
+      <thead><tr><th></th><th>LIME</th><th>SHAP (TreeSHAP)</th></tr></thead>
+      <tbody>
+        <tr><th>Qué hace</th><td>Entrena un modelo sencillo que <b>imita</b> al original cerca del caso</td><td><b>Reparte</b> la salida del propio modelo entre las variables</td></tr>
+        <tr><th>¿Exacto?</th><td><span class="pill no">No</span> g(x) puede ≠ f(x)</td><td><span class="pill ok">Sí</span> φ₀ + Σφᵢ = f(x)</td></tr>
+        <tr><th>Fidelidad</th><td>Hay que medirla: R², g(x) vs f(x)</td><td>Reconstrucción comprobable</td></tr>
+        <tr><th>Depende de</th><td>Perturbaciones, vecindario, semilla</td><td>Referencia φ₀, variables correlacionadas, codificación</td></tr>
+        <tr><th>Modelo</th><td>Agnóstico</td><td>TreeSHAP: específico de árboles</td></tr>
+        <tr><th>Global</th><td>No directamente</td><td>Sí: media de |φ|</td></tr>
+      </tbody>
+    </table>
+    <div class="vs-common"><b>En común:</b> ninguno demuestra causalidad, garantiza equidad ni sustituye una auditoría de errores y sesgos.</div>
+  </div>
+
+  <h3>Otras técnicas</h3>
+  <div class="g3 stagger">
+    <div class="card mini"><h4>Contrafácticos</h4><p>El <b>cambio mínimo y factible</b> que cambiaría la decisión: «con otro importe y plazo coherentes, te aprobarían». Debe ser plausible y accionable. Útil para el afectado.</p></div>
+    <div class="card mini"><h4>Grad-CAM</h4><p>Para <b>imágenes</b>: resalta qué regiones usa una red convolucional para decidir.</p></div>
+    <div class="card mini"><h4>Sustitutos globales</h4><p>Reglas o un árbol que resumen <b>todo</b> el modelo de forma aproximada. También hay que medir su fidelidad.</p></div>
+  </div>
+  <p class="muted" style="margin-top:12px">Buenas prácticas con explicaciones post hoc: comprobar casos reales del conjunto de evaluación, repetir semillas y contrastar varios explicadores.</p>
+</section>
+
+<!-- ============ 05 EXACTITUD ============ -->
+<section class="sec" id="exactitud">
+  <header class="sec-h"><span class="sec-n">05</span><div><h2>La exactitud engaña</h2><div class="tags"><a class="tag" href="#guia">P4</a><a class="tag" href="#guia">P5</a></div></div></header>
+
+  <p>Antes de comparar grupos, mira <b>qué errores</b> comete el modelo. 250 solicitudes de prueba: cada punto es una.</p>
+
+  <div class="card cm-card" id="cm-card">
+    <div class="cm-top">
+      <div class="seg" role="group" aria-label="Estrategia">
+        <button class="btn sm on" data-mode="model">Random Forest</button>
+        <button class="btn sm" data-mode="all">Aprobar a todos</button>
+      </div>
+      <div class="legend"><span><i class="dot-sw fav"></i>paga (Y=1)</span><span><i class="dot-sw unf"></i>impago (Y=0)</span></div>
+    </div>
+    <div class="cm" id="cm">
+      <div></div><div class="cm-colh">Aprobada</div><div class="cm-colh">Denegada</div>
+      <div class="cm-rowh">Real:<br><b>paga</b></div>
+      <div class="cm-cell good" id="cm-tp"><span class="cm-lab">VP<i> · acierto</i> <b class="num" data-c="tp"></b></span></div>
+      <div class="cm-cell bad1" id="cm-fn"><span class="cm-lab">FN<i> · cliente perdido</i> <b class="num" data-c="fn"></b></span></div>
+      <div class="cm-rowh">Real:<br><b>impago</b></div>
+      <div class="cm-cell bad2" id="cm-fp"><span class="cm-lab">FP ×5<i> · ¡impago!</i> <b class="num" data-c="fp"></b></span></div>
+      <div class="cm-cell good" id="cm-tn"><span class="cm-lab">VN<i> · riesgo evitado</i> <b class="num" data-c="tn"></b></span></div>
+    </div>
+    <div class="metrics" id="cm-metrics">
+      <div class="met"><span>Exactitud</span><b class="num" data-m="acc"></b></div>
+      <div class="met"><span>Detecta a los que pagan</span><b class="num" data-m="r1"></b></div>
+      <div class="met hl"><span>Detecta los impagos</span><b class="num" data-m="r0"></b></div>
+      <div class="met"><span>Exactitud balanceada</span><b class="num" data-m="bal"></b></div>
+      <div class="met"><span>Coste (5·FP + FN)</span><b class="num" data-m="cost"></b></div>
+    </div>
+  </div>
+
+  <div class="g2" style="margin-top:14px">
+    <div class="card reveal">
+      <h4>Fórmulas</h4>
+      <ul class="ticks">
+        <li><b>Exactitud</b> = aciertos / total</li>
+        <li><b>Recall de una clase</b> = aciertos en esa clase / total de esa clase</li>
+        <li><b>Exactitud balanceada</b> = media de los recall de las dos clases</li>
+      </ul>
+    </div>
+    <div class="card reveal">
+      <h4>Los errores no cuestan lo mismo</h4>
+      <p><b class="down">FP</b> = aprobar a quien no paga → se pierde el <b>capital</b>.<br><b>FN</b> = denegar a quien pagaría → coste de <b>oportunidad</b> (intereses, cliente).</p>
+    </div>
+  </div>
+  <div class="key reveal"><p><b>76,4 % suena bien</b>, pero solo detecta el <b>36 %</b> de los impagos y apenas supera a «aprobar a todos» (70 %). El umbral debe elegirse mirando costes, equidad y supervisión, no solo la exactitud.</p></div>
+</section>
+
+<!-- ============ 06 SESGO ============ -->
+<section class="sec" id="sesgo">
+  <header class="sec-h"><span class="sec-n">06</span><div><h2>Sesgo: de dónde sale y cómo se reduce</h2><div class="tags"><a class="tag" href="#guia">P3</a></div></div></header>
+
+  <h3 style="margin-top:0">De dónde sale</h3>
+  <div class="g4 stagger">
+    <div class="card mini src"><span class="ico" aria-hidden="true">⟲</span><h4>Datos históricos</h4><p>El modelo aprende decisiones y desigualdades del pasado.</p></div>
+    <div class="card mini src"><span class="ico" aria-hidden="true">◔</span><h4>Representatividad</h4><p>Grupos poco representados; muestras pequeñas o antiguas que no se pueden extrapolar.</p></div>
+    <div class="card mini src"><span class="ico" aria-hidden="true">⇄</span><h4>Variables proxy</h4><p>Variables «neutras» correlacionadas con un atributo protegido.</p></div>
+    <div class="card mini src"><span class="ico" aria-hidden="true">!</span><h4>Calidad de datos</h4><p>Faltantes, errores, fugas de información (<i>data leakage</i>).</p></div>
+  </div>
+
+  <div class="card proxy" id="proxy">
+    <div class="px-step">
+      <small>1 · Quitas los atributos sensibles</small>
+      <div class="px-cols"><span class="px-c gone">Sexo</span><span class="px-c gone">Edad</span></div>
+    </div>
+    <div class="px-arrow" aria-hidden="true">→</div>
+    <div class="px-step">
+      <small>2 · Pero quedan variables correlacionadas</small>
+      <div class="px-cols"><span class="px-c live">Vivienda</span><span class="px-c live">Historial laboral</span><span class="px-c live">Código postal</span></div>
+    </div>
+    <div class="px-arrow" aria-hidden="true">→</div>
+    <div class="px-step">
+      <small>3 · El modelo reconstruye el patrón</small>
+      <div class="px-ghost">Sexo / Edad<span>(implícitos)</span></div>
+    </div>
+  </div>
+
+  <div class="g2" style="margin-top:14px">
+    <div class="card reveal">
+      <h4>Cómo se detecta</h4>
+      <ul class="ticks">
+        <li><b>Auditoría de datos:</b> desequilibrios entre grupos y posibles proxies.</li>
+        <li><b>Métricas por grupo:</b> tasas de aprobación y de error desagregadas (<a href="#equidad">07</a>).</li>
+        <li><b>XAI global:</b> ¿el modelo se apoya en variables sospechosas? Una φ alta orienta, pero no prueba que sea proxy.</li>
+      </ul>
+    </div>
+    <div class="card reveal">
+      <h4>Cómo se reduce</h4>
+      <div class="pipe">
+        <span class="pn">Datos</span>
+        <span class="pi pre">PRE<br><small>Reweighing</small></span>
+        <span class="pn">Modelo</span>
+        <span class="pi post">POST<br><small>Umbrales</small></span>
+        <span class="pn">Decisión</span>
+      </div>
+      <ul class="ticks" style="margin-top:10px">
+        <li><b>Pre-procesamiento (Reweighing):</b> cambia los <b>pesos</b> de los ejemplos de entrenamiento para debilitar la asociación atributo sensible–etiqueta. No cambia los valores.</li>
+        <li><b>Post-procesamiento (optimización de umbrales):</b> no toca el modelo; ajusta el <b>umbral de cada grupo</b> bajo una restricción de equidad (p. ej. Equalized Odds).</li>
+      </ul>
+    </div>
+  </div>
+  <div class="warn reveal"><p><b>Compromiso equidad–rendimiento:</b> en el caso, mitigar mejoró las métricas de equidad a costa de algo de exactitud. Hay que evaluar el compromiso y justificarlo según el contexto. Herramientas como Fairlearn o AIF360 miden y mitigan, pero no deciden qué es justo.</p></div>
+</section>
+
+<!-- ============ 07 EQUIDAD ============ -->
+<section class="sec" id="equidad">
+  <header class="sec-h"><span class="sec-n">07</span><div><h2>¿Cómo se mide la equidad?</h2><div class="tags"><a class="tag" href="#guia">P4</a></div></div></header>
+
+  <div class="notation reveal"><span><b class="math">A</b> grupo (atributo protegido)</span><span><b class="math">Y</b> realidad: 1 = devuelve</span><span><b class="math">Ŷ</b> decisión: 1 = aprobado</span></div>
+
+  <div class="g3 stagger" style="margin-top:12px">
+    <div class="card metric">
+      <h4>Paridad demográfica</h4>
+      <div class="mf math">P(Ŷ=1 | A=0) = P(Ŷ=1 | A=1)</div>
+      <p><b>Mira:</b> tasas de <b>aprobación</b>. Ignora Y.</p>
+      <p class="muted"><b>Límite:</b> si la solvencia real difiere entre grupos, forzarla baja la exactitud.</p>
+    </div>
+    <div class="card metric">
+      <h4>Equalized Odds</h4>
+      <div class="mf math">TPR<sub>A</sub> = TPR<sub>B</sub> y FPR<sub>A</sub> = FPR<sub>B</sub></div>
+      <p><b>Mira:</b> tasas de <b>error</b>, respetando la realidad Y.</p>
+      <p class="muted">Solo TPR → <b>Equal Opportunity</b>.</p>
+    </div>
+    <div class="card metric">
+      <h4>Disparate Impact</h4>
+      <div class="mf math">DI = aprob. desfavorecido / aprob. favorecido</div>
+      <p>≈ 1: parecidas. <b>&lt; 0,8</b>: señal orientativa para investigar.</p>
+      <p class="muted"><b>No</b> es prueba de discriminación.</p>
+    </div>
+  </div>
+  <p class="muted" style="font-size:14px;margin-top:10px"><b>TPR</b> = aprobados entre los que sí pagan · <b>FPR</b> = aprobados entre los que no pagan.</p>
+
+  <h3>Laboratorio: las métricas chocan</h3>
+  <div class="card lab" id="lab">
+    <div class="seg lab-sc" role="group" aria-label="Escenario">
+      <button class="btn sm on" data-s="0">① Clasificador perfecto</button>
+      <button class="btn sm" data-s="1">② Forzar paridad</button>
+      <button class="btn sm" data-s="2">③ Igual TPR, distinto FPR</button>
+    </div>
+    <div class="legend" style="margin-top:10px"><span><i class="dot-sw fav"></i>paga (Y=1)</span><span><i class="dot-sw unf"></i>impago (Y=0)</span></div>
+    <div class="lab-groups">
+      <div class="lab-g"><div class="lab-gh">Grupo A <small>favorecido · 7 pagan, 3 no</small></div>
+        <div class="lab-zones"><div class="zone ap"><small>Aprobados</small><div class="zp" id="za-ap"></div></div><div class="zone de"><small>Denegados</small><div class="zp" id="za-de"></div></div></div></div>
+      <div class="lab-g"><div class="lab-gh">Grupo B <small>desfavorecido · 4 pagan, 6 no</small></div>
+        <div class="lab-zones"><div class="zone ap"><small>Aprobados</small><div class="zp" id="zb-ap"></div></div><div class="zone de"><small>Denegados</small><div class="zp" id="zb-de"></div></div></div></div>
+    </div>
+    <div class="t-wrap"><table class="t lab-t">
+      <thead><tr><th></th><th>Grupo A</th><th>Grupo B</th></tr></thead>
+      <tbody>
+        <tr><th>Tasa de aprobación</th><td class="num" id="l-ra"></td><td class="num" id="l-rb"></td></tr>
+        <tr><th>TPR</th><td class="num" id="l-ta"></td><td class="num" id="l-tb"></td></tr>
+        <tr><th>FPR</th><td class="num" id="l-fa"></td><td class="num" id="l-fb"></td></tr>
+      </tbody>
+    </table></div>
+    <div class="verdicts" id="l-ver"></div>
+    <p class="lab-msg" id="l-msg"></p>
+  </div>
+  <div class="key reveal"><p><b>Aclaración del profesor:</b> las métricas de equidad analizan propiedades distintas, pueden entrar en conflicto y <b>ningún indicador aislado certifica</b> la ausencia de discriminación. Además necesitan grupos bien definidos, miden datos del pasado y no ven el contexto.</p></div>
+</section>
+
+<!-- ============ 08 AUDITORÍA ============ -->
+<section class="sec" id="auditoria">
+  <header class="sec-h"><span class="sec-n">08</span><div><h2>Auditoría algorítmica</h2><div class="tags"><a class="tag" href="#guia">P5</a></div></div></header>
+
+  <p>Inspección <b>rigurosa, independiente y evaluable</b> de un sistema de decisión automatizada. Va mucho más allá de la exactitud.</p>
+
+  <div class="phases stagger" id="phases">
+    <div class="ph"><span class="ph-n">1</span><h4>Datos</h4><p>Procedencia, legalidad, representatividad, calidad, faltantes, <i>data leakage</i>, atributos sensibles y proxies.</p></div>
+    <div class="ph"><span class="ph-n">2</span><h4>Modelo y código</h4><p>Rendimiento <b>desagregado por grupos</b>, métricas de equidad, robustez ante datos fuera de distribución, revisión del pipeline.</p></div>
+    <div class="ph"><span class="ph-n">3</span><h4>Gobernanza e impacto</h4><p>Cómo se integra en la organización: supervisión humana, documentación y cumplimiento legal.</p></div>
+  </div>
+
+  <h3>¿Cuánto ve el auditor?</h3>
+  <div class="g2 stagger">
+    <div class="card box-card">
+      <div class="bx black" aria-hidden="true"><span class="bx-in">entrada →</span><span class="bx-core"></span><span class="bx-out">→ salida</span></div>
+      <h4>Caja negra</h4>
+      <p>Solo consulta la API (entradas y salidas). Puede medir diferencias entre grupos, pero <b>no</b> ve los datos ni el pipeline.</p>
+    </div>
+    <div class="card box-card">
+      <div class="bx white" aria-hidden="true"><span class="bx-in">entrada →</span><span class="bx-core"><i></i><i></i><i></i></span><span class="bx-out">→ salida</span></div>
+      <h4>Caja blanca</h4>
+      <p>Accede a código, datos y pesos (en entornos seguros). Revisión más profunda, pero <b>por sí sola no garantiza</b> la conformidad.</p>
+    </div>
+  </div>
+
+  <h3>Documentación estándar</h3>
+  <div class="g2 stagger">
+    <div class="card doc">
+      <div class="doc-h"><span class="doc-ico">▤</span><div><h4>Datasheet for Datasets</h4><small>ficha del <b>conjunto de datos</b></small></div></div>
+      <div class="doc-tags"><span>Motivación</span><span>Composición</span><span>Recolección</span><span>Preprocesamiento</span><span>Usos</span><span>Distribución</span><span>Mantenimiento</span></div>
+      <p>Origen, sesgos de muestreo y limitaciones de los datos.</p>
+    </div>
+    <div class="card doc">
+      <div class="doc-h"><span class="doc-ico">◧</span><div><h4>Model Card</h4><small>ficha del <b>modelo</b></small></div></div>
+      <div class="doc-tags"><span>Detalles</span><span>Uso previsto y fuera de alcance</span><span>Factores (grupos)</span><span>Métricas</span><span>Rendimiento por subgrupo</span><span>Consideraciones éticas</span><span>Advertencias</span></div>
+      <p>Lo que una métrica global no muestra: para qué sirve, para quién falla y cómo supervisarlo.</p>
+    </div>
+  </div>
+
+  <div class="note reveal"><p><b>Para auditar exactamente un modelo hay que fijar:</b> qué conjunto de prueba (IDs) · puntuaciones · umbral · cuál es la etiqueta positiva · definición de los grupos · métricas. Si no, dos equipos miden cosas distintas.</p></div>
+
+  <h3>Reglamento europeo de IA: enfoque por riesgo</h3>
+  <div class="card aiact" id="aiact">
+    <div class="lvl l1"><div class="band">Inaceptable</div><p>Prohibido: puntuación social, manipulación subliminal.</p></div>
+    <div class="lvl l2"><div class="band">Alto riesgo <span class="here">aquí: scoring crediticio</span></div><p>Crédito, empleo, justicia → requisitos estrictos.</p></div>
+    <div class="lvl l3"><div class="band">Transparencia</div><p>Chatbots, contenido sintético → avisar al usuario.</p></div>
+    <div class="lvl l4"><div class="band">Mínimo</div><p>Filtros de spam, logística → sin evaluación previa.</p></div>
+    <div class="reqs"><small>Requisitos del alto riesgo</small>
+      <div class="doc-tags"><span>Gestión de riesgos</span><span>Gobernanza de datos (sesgos, proxies)</span><span>Documentación técnica</span><span>Registro de eventos</span><span>Transparencia</span><span>Supervisión humana</span><span>Precisión, robustez, ciberseguridad</span></div>
+    </div>
+  </div>
+  <p class="muted" style="font-size:13px;margin-top:6px">No hace falta memorizar artículos: basta con la idea de niveles y qué exige el alto riesgo.</p>
+
+  <div class="warn reveal">
+    <p><b>Límites de la auditoría</b></p>
+    <ul class="ticks x">
+      <li>Coste de cumplimiento alto → más difícil para las PYMEs.</li>
+      <li>Las herramientas automáticas miden números; no juzgan si una diferencia es justa → hace falta supervisión humana.</li>
+      <li>Datos pequeños o antiguos y una sola partición → resultados ilustrativos, no extrapolables ni con incertidumbre medida.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 09 CONEXIÓN ============ -->
+<section class="sec" id="conexion">
+  <header class="sec-h"><span class="sec-n">09</span><div><h2>Todo conectado</h2><div class="tags"><a class="tag" href="#guia">P6</a></div></div></header>
+
+  <p>Cada pieza responde a una pregunta distinta. Ninguna basta sola. <span class="muted">Toca un nodo.</span></p>
+
+  <div class="card net-card" id="net">
+    <svg viewBox="0 0 380 330" class="net" role="group" aria-label="Relación entre explicabilidad, transparencia, documentación, supervisión humana y equidad">
+      <g class="edges">
+        <path d="M190 170L190 65" /><path d="M190 170L309 131" /><path d="M190 170L263 271" /><path d="M190 170L117 271" /><path d="M190 170L71 131" />
+        <path class="ring" d="M190 45L309 131L263 271L117 271L71 131Z" />
+      </g>
+      <circle class="hub" cx="190" cy="170" r="46"/>
+      <text class="hub-t" x="190" y="165" text-anchor="middle">IA</text>
+      <text class="hub-t" x="190" y="183" text-anchor="middle">responsable</text>
+      <g class="nd" data-k="0" tabindex="0" role="button"><rect x="126" y="25" width="128" height="40" rx="20"/><text x="190" y="50" text-anchor="middle">Explicabilidad</text></g>
+      <g class="nd" data-k="1" tabindex="0" role="button"><rect x="245" y="111" width="128" height="40" rx="20"/><text x="309" y="136" text-anchor="middle">Transparencia</text></g>
+      <g class="nd" data-k="2" tabindex="0" role="button"><rect x="199" y="251" width="128" height="40" rx="20"/><text x="263" y="276" text-anchor="middle">Documentación</text></g>
+      <g class="nd" data-k="3" tabindex="0" role="button"><rect x="53" y="251" width="128" height="40" rx="20"/><text x="117" y="276" text-anchor="middle">Supervisión humana</text></g>
+      <g class="nd" data-k="4" tabindex="0" role="button"><rect x="7" y="111" width="128" height="40" rx="20"/><text x="71" y="136" text-anchor="middle">Equidad</text></g>
+    </svg>
+    <div class="net-cap" id="net-cap" aria-live="polite"></div>
+  </div>
+
+  <h3>Transparencia escalonada</h3>
+  <p>Resuelve la tensión entre transparencia y <b>secreto comercial</b>: cada audiencia recibe lo que necesita, sin exponer el modelo a copia o manipulación.</p>
+  <div class="tiers stagger">
+    <div class="tier t3"><b>Auditores / regulador</b><span>Acceso a código, datos y documentación bajo confidencialidad.</span></div>
+    <div class="tier t2"><b>Equipo interno</b><span>Paneles con SHAP acumulado, métricas de equidad, registros.</span></div>
+    <div class="tier t1"><b>Público / afectados</b><span>Motivos principales y qué cambios la revertirían (contrafácticos), Model Card simplificada. Sin código ni pesos.</span></div>
+  </div>
+
+  <h3>XAI a lo largo de la vida del modelo</h3>
+  <div class="life stagger">
+    <div class="lf"><small>Antes de desplegar</small><b>SHAP global</b><span>¿Depende de proxies?</span></div>
+    <div class="lf"><small>Tras una decisión</small><b>LIME / contrafácticos</b><span>Motivos y cómo revertirla (reclamación).</span></div>
+    <div class="lf"><small>En producción</small><b>SHAP acumulado</b><span>Detectar deriva de datos (<i>drift</i>).</span></div>
+    <div class="lf"><small>Supervisión humana</small><b>Explicación + incertidumbre</b><span>El analista avala o revoca.</span></div>
+  </div>
+
+  <div class="key reveal"><p><b>Explicable ≠ justo ≠ conforme.</b> Una atribución útil va acompañada de documentación, métricas de evaluación y una vía de revisión humana. El algoritmo apoya; la decisión final en casos dudosos la toma una persona cualificada.</p></div>
+</section>
+
+<!-- ============ 10 TRAMPAS ============ -->
+<section class="sec" id="trampas">
+  <header class="sec-h"><span class="sec-n">10</span><div><h2>Trampas típicas</h2><div class="tags"><span class="tag">toca para girar</span></div></div></header>
+  <div class="flips">
+    <button class="flip"><div class="flip-in"><div class="face front"><small>Mito</small><p>«SHAP dice que la cuenta corriente <b>causa</b> la denegación.»</p><span class="hint">↻ girar</span></div><div class="face back"><small>Realidad</small><p>Es una <b>atribución</b> dentro del modelo, no una relación causal.</p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small>Mito</small><p>«Si quito sexo y edad, el modelo ya no discrimina.»</p><span class="hint">↻ girar</span></div><div class="face back"><small>Realidad</small><p>Las <b>variables proxy</b> pueden reconstruirlos.</p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small>Mito</small><p>«DI ≥ 0,8 → no hay discriminación.»</p><span class="hint">↻ girar</span></div><div class="face back"><small>Realidad</small><p>Es una <b>señal orientativa</b>. Ningún indicador aislado certifica la equidad.</p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small>Mito</small><p>«La puntuación de LIME es la del modelo.»</p><span class="hint">↻ girar</span></div><div class="face back"><small>Realidad</small><p>Es un <b>sustituto aproximado</b>: compara g(x) con f(x) y mira el R².</p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small>Mito</small><p>«76 % de exactitud = buen modelo.»</p><span class="hint">↻ girar</span></div><div class="face back"><small>Realidad</small><p>Mira la exactitud <b>balanceada</b>, el recall de cada clase y el <b>coste</b> de cada error.</p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small>Mito</small><p>«Si la media de SHAP con signo ≈ 0, la variable no importa.»</p><span class="hint">↻ girar</span></div><div class="face back"><small>Realidad</small><p>Los signos se cancelan. Usa la media de <b>|φ|</b>.</p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small>Mito</small><p>«Fairlearn certifica que el modelo es justo.»</p><span class="hint">↻ girar</span></div><div class="face back"><small>Realidad</small><p>Mide diferencias en datos pasados. Hacen falta <b>contexto y supervisión humana</b>.</p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small>Mito</small><p>«Con acceso al código (caja blanca) se garantiza la conformidad.»</p><span class="hint">↻ girar</span></div><div class="face back"><small>Realidad</small><p>Facilita la revisión, pero la conformidad exige <b>requisitos, documentación y evidencia organizativa</b>.</p></div></div></button>
+  </div>
+</section>
+
+<!-- ============ 11 QUIZ ============ -->
+<section class="sec" id="quiz">
+  <header class="sec-h"><span class="sec-n">11</span><div><h2>Ponte a prueba</h2><div class="tags"><span class="tag">las opciones se barajan cada vez</span></div></div></header>
+  <div id="quiz-host"></div>
+</section>
+
+</main>
+
+<footer class="foot">
+  Basado en la wiki del seminario 06 (subgrupos 6A y 6B) y las preguntas guía del profesorado. Las cifras del caso (German Credit) son ilustrativas: no hace falta memorizarlas, sí saber interpretarlas y hacer cálculos sencillos.
+</footer>
+
+<script src="assets/site.js"></script>
+<script src="assets/s6.js"></script>
+</body>
+</html>
