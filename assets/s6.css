@@ -1,12 +1,5 @@
 /* S6 · widgets */
 
-/* portada */
-.ess{padding-left:1.3em;margin:0}
-.ess li{margin:.5em 0;font-size:15px}
-.guide{list-style:none;padding:0;margin:0}
-.guide li{font-size:14.5px;margin:.55em 0}
-.guide .tag{margin-right:4px}
-.guide a{font-weight:700;font-size:12.5px;text-decoration:none;background:var(--accent-soft);padding:1px 6px;border-radius:5px;margin-left:2px}
 
 /* espectro de interpretabilidad */
 .spec-ends{display:flex;justify-content:space-between;gap:12px;font-weight:750;margin-bottom:12px}
@@ -48,9 +41,6 @@
 .lime-steps li.done{color:var(--text)}
 .lime-steps li.done b{background:var(--up);color:var(--surface)}
 .lime-foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:12px}
-.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--muted)}
-.legend>span{display:inline-flex;align-items:center;gap:6px}
-.sw{width:14px;height:14px;border-radius:4px;display:inline-block}
 .sw.ok{background:var(--up-soft);border:1px solid var(--up)}
 .sw.no{background:var(--down-soft);border:1px solid var(--down)}
 .ln{width:22px;height:0;border-top:2px solid var(--muted);display:inline-block}
@@ -146,12 +136,7 @@
 
 /* comparativa */
 table.vs td{width:40%}
-.pill{display:inline-block;font-size:12px;font-weight:750;padding:1px 8px;border-radius:999px;margin-right:6px}
-.pill.ok{background:var(--up-soft);color:var(--up)}
-.pill.no{background:var(--down-soft);color:var(--down)}
 .vs-common{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--warn-soft);font-size:14.5px}
-.card.mini{padding:14px 16px}
-.card.mini p{font-size:14.5px;margin:0}
 
 /* matriz de confusión con puntos */
 .cm-top{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-bottom:12px}

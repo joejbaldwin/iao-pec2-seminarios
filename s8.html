@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S8 · Aprendizaje federado y privacidad</title>
+<meta name="description" content="PEC 2 · Seminario 08: aprendizaje federado, FedAvg, datos Non-IID, fugas por gradientes, privacidad diferencial, cifrado homomórfico y agregación segura. Resumen visual con test.">
+<script>try{var d=document.documentElement,t=localStorage.getItem("pec2-theme"),l=localStorage.getItem("pec2-lang");if(t)d.setAttribute("data-theme",JSON.parse(t));if(l&&JSON.parse(l)==="en"){d.setAttribute("data-lang","en");d.lang="en"}}catch(e){}document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="assets/site.css?v=3">
+<link rel="stylesheet" href="assets/s8.css?v=3">
+</head>
+<body data-sem="s8" data-title-en="S8 · Federated learning and privacy">
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html">PEC 2 · <span><t-es>Seminarios</t-es><t-en>Seminars</t-en></span></a>
+    <nav class="tabs" id="tabs" aria-label="Seminarios" data-aria-en="Seminars"></nav>
+    <div class="top-act">
+      <a class="btn sm" href="https://joejbaldwin.github.io/iao-pec2-quiz/" target="_blank" rel="noopener"><t-es>Test <span class="xs-hide">PEC 2 </span>↗</t-es><t-en><span class="xs-hide">PEC 2 </span>Quiz ↗</t-en></a>
+      <button class="btn sm lang" id="lang" aria-label="Idioma / Language"><b class="lg-es">ES</b><b class="lg-en">EN</b></button>
+      <button class="btn sm" id="theme" aria-label="Cambiar tema claro u oscuro" data-aria-en="Toggle light or dark theme">◐</button>
+    </div>
+  </div>
+  <div class="prog"><i id="prog"></i></div>
+</header>
+
+<main>
+
+<!-- ============ PORTADA ============ -->
+<section class="hero">
+  <div class="eyebrow"><t-es>Seminario 08 · PEC 2</t-es><t-en>Seminar 08 · PEC 2</t-en></div>
+  <h1><t-es>Aprendizaje federado y privacidad en IA</t-es><t-en>Federated learning and privacy in AI</t-en></h1>
+  <p class="lead"><t-es>La idea en una frase: <b>llevar el modelo a los datos</b>, no los datos al modelo. Hospitales, bancos o móviles entrenan juntos un modelo sin que sus datos en bruto salgan nunca de casa.</t-es><t-en>The idea in one sentence: <b>take the model to the data</b>, not the data to the model. Hospitals, banks or phones train one model together without their raw data ever leaving home.</t-en></p>
+  <t-en><p class="muted" style="font-size:14px;margin:-4px 0 14px">The PEC is in Spanish, so key exam terms stay in Spanish in grey, e.g. secure aggregation <i class="esx">agregación segura</i>.</p></t-en>
+  <div class="chips"><span class="chip">≈ 8 min</span><span class="chip"><t-es>6 preguntas guía</t-es><t-en>6 guiding questions</t-en></span><span class="chip"><t-es>20 preguntas tipo test</t-es><t-en>20 multiple-choice questions</t-en></span></div>
+  <nav class="toc" aria-label="Secciones" data-aria-en="Sections">
+    <a href="#porque"><span>01</span><t-es>Por qué</t-es><t-en>Why</t-en></a>
+    <a href="#como"><span>02</span><t-es>Cómo funciona</t-es><t-en>How it works</t-en></a>
+    <a href="#hetero"><span>03</span><t-es>Clientes desiguales</t-es><t-en>Unequal clients</t-en></a>
+    <a href="#fugas"><span>04</span><t-es>Fugas</t-es><t-en>Leaks</t-en></a>
+    <a href="#pets"><span>05</span>PETs</a>
+    <a href="#cuando"><span>06</span><t-es>Cuándo usarlo</t-es><t-en>When to use it</t-en></a>
+    <a href="#trampas"><span>07</span><t-es>Trampas</t-es><t-en>Pitfalls</t-en></a>
+    <a href="#quiz"><span>08</span><t-es>Test</t-es><t-en>Quiz</t-en></a>
+  </nav>
+</section>
+
+<div class="g2" style="margin-top:22px">
+  <div class="card reveal essentials">
+    <h4><t-es>Lo esencial en 30 segundos</t-es><t-en>The essentials in 30 seconds</t-en></h4>
+    <ol class="ess">
+      <li><t-es><b>Viajan pesos o gradientes, no datos.</b> Cada cliente entrena en local y el servidor combina.</t-es><t-en><b>Weights or gradients travel, not data.</b> Each client trains locally and the server combines.</t-en></li>
+      <li><t-es><b>FedAvg = media ponderada por nº de muestras:</b> <span class="math">(100·0,4 + 300·0,8) / 400 = 0,7</span>.</t-es><t-en><b>FedAvg = average weighted by number of samples:</b> <span class="math">(100·0.4 + 300·0.8) / 400 = 0.7</span>.</t-en></li>
+      <li><t-es><b>Clientes desiguales</b> (datos Non-IID, máquinas lentas) → deriva, rezagados y peor convergencia. Se mitiga personalizando.</t-es><t-en><b>Unequal clients</b> (non-IID data, slow machines) → drift, stragglers and worse convergence. Personalisation mitigates it.</t-en></li>
+      <li><t-es><b>Datos en casa ≠ privacidad:</b> las actualizaciones filtran (inversión de gradientes, inferencia de pertenencia).</t-es><t-en><b>Data at home ≠ privacy:</b> updates leak (gradient inversion, membership inference).</t-en></li>
+      <li><t-es><b>DP, HE y agregación segura protegen cosas distintas.</b> HE y agregación segura ocultan cada actualización, pero el modelo final aún puede filtrar.</t-es><t-en><b>DP, HE and secure aggregation protect different things.</b> HE and secure aggregation hide each update, but the final model can still leak.</t-en></li>
+    </ol>
+  </div>
+  <div class="card reveal" id="guia">
+    <h4><t-es>Preguntas guía del profesor</t-es><t-en>The professor's guiding questions</t-en></h4>
+    <ol class="guide">
+      <li><span class="tag">P1</span> <t-es>¿Qué problemas resuelve? Diferencias con el centralizado y el local aislado; ventajas y límites.</t-es><t-en>What problems does it solve? Differences from centralised and isolated local training; pros and limits.</t-en> <a href="#porque">01</a></li>
+      <li><span class="tag">P2</span> <t-es>¿Cómo funciona? Etapas, agregación y modalidades arquitectónicas.</t-es><t-en>How does it work? Stages, aggregation and architectural modes.</t-en> <a href="#como">02</a></li>
+      <li><span class="tag">P3</span> <t-es>Datos y recursos distintos entre participantes: efecto en el entrenamiento y el rendimiento.</t-es><t-en>Different data and resources across participants: effect on training and performance.</t-en> <a href="#hetero">03</a></li>
+      <li><span class="tag">P4</span> <t-es>¿Por qué dejar los datos en origen no basta? Riesgos de compartir actualizaciones.</t-es><t-en>Why isn't keeping data at source enough? Risks of sharing updates.</t-en> <a href="#fugas">04</a></li>
+      <li><span class="tag">P5</span> <t-es>Técnicas de privacidad: funcionamiento, ventajas, límites y compromisos.</t-es><t-en>Privacy techniques: how they work, pros, limits and trade-offs.</t-en> <a href="#pets">05</a></li>
+      <li><span class="tag">P6</span> <t-es>¿Cuándo conviene en una organización? Aplicaciones, personalización y requisitos.</t-es><t-en>When does it suit an organisation? Applications, personalisation and requirements.</t-en> <a href="#cuando">06</a></li>
+    </ol>
+  </div>
+</div>
+
+<!-- ============ 01 POR QUÉ ============ -->
+<section class="sec" id="porque">
+  <header class="sec-h"><span class="sec-n">01</span><div><h2><t-es>¿Por qué aprendizaje federado?</t-es><t-en>Why federated learning?</t-en></h2><div class="tags"><a class="tag" href="#guia">P1</a></div></div></header>
+
+  <p><t-es>En el aprendizaje automático tradicional los datos de todos se copian a un servidor central. En sanidad, banca, defensa o administración eso choca con tres muros:</t-es><t-en>In traditional machine learning, everyone's data is copied to a central server. In healthcare, banking, defence or government, that runs into three walls:</t-en></p>
+  <div class="g3 stagger">
+    <div class="card mini wall"><span class="ico" aria-hidden="true">⊘</span><h4><t-es>Privacidad</t-es><t-en>Privacy</t-en></h4><p><t-es>Historiales clínicos, bioseñales o datos operativos. Exponerlos puede causar discriminación (p. ej. aseguradoras) o comprometer la seguridad.</t-es><t-en>Medical records, biosignals or operational data. Exposing them can lead to discrimination (e.g. by insurers) or compromise security.</t-en></p></div>
+    <div class="card mini wall"><span class="ico" aria-hidden="true">§</span><h4><t-es>Normativa</t-es><t-en>Regulation</t-en></h4><p><t-es>RGPD (salud y biometría son categoría especial) y Reglamento europeo de IA: minimización de datos, limitación de finalidad y soberanía.</t-es><t-en>GDPR <i class="esx">RGPD</i> (health and biometric data are a special category) and the EU AI Act: data minimisation, purpose limitation and sovereignty.</t-en></p></div>
+    <div class="card mini wall"><span class="ico" aria-hidden="true">⇅</span><h4><t-es>Coste y latencia</t-es><t-en>Cost and latency</t-en></h4><p><t-es>Subir datos en bruto desde millones de dispositivos satura la red, gasta energía y crea un punto único de fallo.</t-es><t-en>Uploading raw data from millions of devices saturates the network, uses energy and creates a single point of failure.</t-en></p></div>
+  </div>
+
+  <h3><t-es>Tres formas de entrenar</t-es><t-en>Three ways to train</t-en></h3>
+  <div class="paras stagger" id="paras">
+    <figure class="card para" data-p="cen">
+      <div class="para-vis"></div>
+      <figcaption><h4><t-es>Centralizado</t-es><t-en>Centralised</t-en></h4>
+        <ul class="pf"><li><span><t-es>Viaja</t-es><t-en>Travels</t-en></span><b class="down"><t-es>el dataset completo</t-es><t-en>the full dataset</t-en></b></li><li><span><t-es>Generaliza</t-es><t-en>Generalises</t-en></span><b><t-es>alta (visión global)</t-es><t-en>high (global view)</t-en></b></li><li><span><t-es>Privacidad</t-es><t-en>Privacy</t-en></span><b><t-es>crítica: se cede el dato</t-es><t-en>critical: data is handed over</t-en></b></li></ul></figcaption>
+    </figure>
+    <figure class="card para" data-p="iso">
+      <div class="para-vis"></div>
+      <figcaption><h4><t-es>Local aislado</t-es><t-en>Isolated local</t-en></h4>
+        <ul class="pf"><li><span><t-es>Viaja</t-es><t-en>Travels</t-en></span><b><t-es>nada</t-es><t-en>nothing</t-en></b></li><li><span><t-es>Generaliza</t-es><t-en>Generalises</t-en></span><b class="down"><t-es>baja (sobreajuste local)</t-es><t-en>low (local overfitting)</t-en></b></li><li><span><t-es>Privacidad</t-es><t-en>Privacy</t-en></span><b><t-es>máxima, pero sin colaborar</t-es><t-en>maximum, but no collaboration</t-en></b></li></ul></figcaption>
+    </figure>
+    <figure class="card para fed" data-p="fed">
+      <div class="para-vis"></div>
+      <figcaption><h4><t-es>Federado</t-es><t-en>Federated</t-en></h4>
+        <ul class="pf"><li><span><t-es>Viaja</t-es><t-en>Travels</t-en></span><b class="acc"><t-es>pesos <span class="math">w</span> o gradientes <span class="math">∇F</span></t-es><t-en>weights <span class="math">w</span> or gradients <span class="math">∇F</span></t-en></b></li><li><span><t-es>Generaliza</t-es><t-en>Generalises</t-en></span><b><t-es>alta (conocimiento colectivo)</t-es><t-en>high (collective knowledge)</t-en></b></li><li><span><t-es>Privacidad</t-es><t-en>Privacy</t-en></span><b><t-es>control en origen + PETs</t-es><t-en>control at source + PETs</t-en></b></li></ul></figcaption>
+    </figure>
+  </div>
+
+  <div class="g2" style="margin-top:14px">
+    <div class="card reveal">
+      <h4><t-es>Ventajas</t-es><t-en>Advantages</t-en></h4>
+      <ul class="ticks ok">
+        <li><t-es>Los datos siguen bajo el control físico y legal de su dueño.</t-es><t-en>Data stays under its owner's physical and legal control.</t-en></li>
+        <li><t-es>Aprende de muchas fuentes a la vez: generaliza mejor que cada nodo solo.</t-es><t-en>Learns from many sources at once: generalises better than each node alone.</t-en></li>
+        <li><t-es>No hay que subir datos en bruto ni crear un almacén central vulnerable.</t-es><t-en>No raw data has to be uploaded and no vulnerable central store is created.</t-en></li>
+      </ul>
+    </div>
+    <div class="card reveal">
+      <h4><t-es>Limitaciones</t-es><t-en>Limitations</t-en></h4>
+      <ul class="ticks x">
+        <li><t-es>Clientes con datos y máquinas desiguales (<a href="#hetero">03</a>).</t-es><t-en>Clients with unequal data and machines (<a href="#hetero">03</a>).</t-en></li>
+        <li><t-es>Enviar millones de parámetros en cada ronda: cuello de botella de comunicación.</t-es><t-en>Sending millions of parameters every round: a communication bottleneck.</t-en></li>
+        <li><t-es>Las actualizaciones pueden filtrar datos (<a href="#fugas">04</a>) y un nodo malicioso puede envenenar el modelo.</t-es><t-en>Updates can leak data (<a href="#fugas">04</a>) and a malicious node can poison the model.</t-en></li>
+      </ul>
+    </div>
+  </div>
+  <div class="key reveal"><p><t-es><b>Aclaración del profesor:</b> el aprendizaje federado <b>no garantiza por sí solo</b> la privacidad, el cumplimiento normativo ni un rendimiento superior. Y si los datos son públicos, homogéneos y no sensibles, centralizar es más simple y eficiente.</t-es><t-en><b>The professor's clarification:</b> federated learning <b>does not on its own guarantee</b> privacy, regulatory compliance or better performance. And if the data is public, homogeneous and non-sensitive, centralising is simpler and more efficient.</t-en></p></div>
+</section>
+
+<!-- ============ 02 CÓMO FUNCIONA ============ -->
+<section class="sec" id="como">
+  <header class="sec-h"><span class="sec-n">02</span><div><h2><t-es>¿Cómo funciona una ronda?</t-es><t-en>How does a round work?</t-en></h2><div class="tags"><a class="tag" href="#guia">P2</a></div></div></header>
+
+  <div class="card round-card" id="round">
+    <div class="rd-head">
+      <span><t-es>Ronda</t-es><t-en>Round</t-en></span><b class="num" id="rd-t">1</b>
+      <div class="spark" id="rd-spark" aria-hidden="true"></div><small><t-es>pérdida global</t-es><t-en>global loss</t-en></small>
+      <button class="btn sm" id="rd-play"></button>
+    </div>
+    <svg id="rd-svg" class="rd-svg" viewBox="0 0 420 236" role="img" aria-label="Animación de una ronda de aprendizaje federado: difusión, entrenamiento local, envío y agregación" data-aria-en="Animation of a federated learning round: broadcast, local training, upload and aggregation"></svg>
+    <ol class="steps" id="rd-steps">
+      <li><b>1</b> <t-es><strong>Difusión:</strong> el servidor envía <span class="math">w<sub>t</sub></span> a un subconjunto de clientes</t-es><t-en><strong>Broadcast:</strong> the server sends <span class="math">w<sub>t</sub></span> to a subset of clients</t-en></li>
+      <li><b>2</b> <t-es><strong>Entrenamiento local:</strong> varias épocas de SGD con sus datos <span class="math">D<sub>k</sub></span></t-es><t-en><strong>Local training:</strong> several epochs of SGD on its data <span class="math">D<sub>k</sub></span></t-en></li>
+      <li><b>3</b> <t-es><strong>Envío:</strong> solo los pesos nuevos <span class="math">w<sup>k</sup><sub>t+1</sub></span> (o Δw). <span class="math">D<sub>k</sub></span> no sale</t-es><t-en><strong>Upload:</strong> only the new weights <span class="math">w<sup>k</sup><sub>t+1</sub></span> (or Δw). <span class="math">D<sub>k</sub></span> stays put</t-en></li>
+      <li><b>4</b> <t-es><strong>Agregación:</strong> combina en <span class="math">w<sub>t+1</sub></span> y repite hasta converger</t-es><t-en><strong>Aggregation:</strong> combines into <span class="math">w<sub>t+1</sub></span> and repeats until convergence</t-en></li>
+    </ol>
+  </div>
+
+  <div class="card reveal fx" style="margin-top:14px">
+    <div class="fx-row"><small><t-es>Objetivo global</t-es><t-en>Global objective</t-en></small><div class="math">min<sub>w</sub> F(w) = Σ<sub>k</sub> (n<sub>k</sub>/n) · F<sub>k</sub>(w)</div></div>
+    <div class="fx-row"><small><t-es>Paso local (cliente k)</t-es><t-en>Local step (client k)</t-en></small><div class="math">w<sup>k</sup><sub>t+1</sub> ← w<sub>t</sub> − η · ∇F<sub>k</sub>(w<sub>t</sub>)</div></div>
+    <div class="fx-row hl"><small><t-es>FedAvg (servidor)</t-es><t-en>FedAvg (server)</t-en></small><div class="math">w<sub>t+1</sub> = Σ<sub>k</sub> (n<sub>k</sub>/n) · w<sup>k</sup><sub>t+1</sub></div></div>
+    <div class="formula-legend"><span><t-es><b>n<sub>k</sub></b> muestras del cliente k</t-es><t-en><b>n<sub>k</sub></b> samples of client k</t-en></span><span><t-es><b>n</b> total de muestras</t-es><t-en><b>n</b> total samples</t-en></span><span><t-es><b>F<sub>k</sub></b> pérdida local</t-es><t-en><b>F<sub>k</sub></b> local loss</t-en></span><span><t-es><b>η</b> tasa de aprendizaje</t-es><t-en><b>η</b> learning rate</t-en></span></div>
+  </div>
+
+  <h3><t-es>Calcula FedAvg</t-es><t-en>Work out FedAvg</t-en> <span class="tag"><t-es>P2 · cálculo</t-es><t-en>P2 · calculation</t-en></span></h3>
+  <div class="card fa" id="fa">
+    <div class="fa-rows" id="fa-rows"></div>
+    <div class="fa-line" id="fa-line" aria-hidden="true">
+      <div class="fa-track"></div>
+      <div class="fa-ax"><span>0</span><span><t-es>0,5</t-es><t-en>0.5</t-en></span><span>1</span></div>
+    </div>
+    <p class="fa-calc" id="fa-calc" aria-live="polite"></p>
+    <div class="fa-btns"><button class="btn sm" id="fa-ex"><t-es>Ejemplo del profesor</t-es><t-en>The professor's example</t-en></button><button class="btn sm" id="fa-c"></button></div>
+  </div>
+  <div class="key reveal"><p><t-es><b>Pesa más quien tiene más datos:</b> 300 de 400 muestras = 75 % del peso. Por eso sale <b>0,7</b> y no la media simple 0,6.</t-es><t-en><b>Whoever has more data weighs more:</b> 300 of 400 samples = 75% of the weight. That's why the answer is <b>0.7</b> and not the simple mean 0.6.</t-en></p></div>
+
+  <h3><t-es>Dos modalidades</t-es><t-en>Two modes</t-en></h3>
+  <div class="g2 stagger">
+    <div class="card mod">
+      <div class="mod-vis dev" id="devgrid" aria-hidden="true"></div>
+      <h4>Cross-device <span class="muted">· <t-es>dispositivos</t-es><t-en>devices</t-en></span></h4>
+      <ul class="ticks">
+        <li><t-es>Miles o millones de móviles, relojes y sensores IoT.</t-es><t-en>Thousands or millions of phones, watches and IoT sensors.</t-en></li>
+        <li><t-es>Batería, CPU y red limitadas; desconexiones frecuentes.</t-es><t-en>Limited battery, CPU and bandwidth; frequent disconnections.</t-en></li>
+        <li><t-es>Solo <b>una fracción</b> participa en cada ronda. Consentimiento individual masivo.</t-es><t-en>Only <b>a fraction</b> takes part in each round. Mass individual consent.</t-en></li>
+      </ul>
+    </div>
+    <div class="card mod">
+      <div class="mod-vis silo" aria-hidden="true"><i>🏥</i><i>🏦</i><i>🏛️</i><i>🏥</i></div>
+      <h4>Cross-silo <span class="muted">· <t-es>organizaciones</t-es><t-en>organisations</t-en></span></h4>
+      <ul class="ticks">
+        <li><t-es>Decenas de hospitales, bancos o ayuntamientos.</t-es><t-en>Dozens of hospitals, banks or councils.</t-en></li>
+        <li><t-es>Servidores dedicados y conexión estable y rápida.</t-es><t-en>Dedicated servers and a stable, fast connection.</t-en></li>
+        <li><t-es>Suelen participar <b>todos</b> en cada ronda. Acuerdos de consorcio y auditoría.</t-es><t-en><b>All</b> usually take part in each round. Consortium agreements and auditing.</t-en></li>
+      </ul>
+    </div>
+  </div>
+  <p class="muted small" style="margin-top:10px"><t-es>Topología: lo habitual es cliente-servidor, pero también existen redes descentralizadas entre pares, sin servidor central.</t-es><t-en>Topology: client–server is the usual set-up, but there are also decentralised peer-to-peer networks with no central server.</t-en></p>
+</section>
+
+<!-- ============ 03 HETEROGENEIDAD ============ -->
+<section class="sec" id="hetero">
+  <header class="sec-h"><span class="sec-n">03</span><div><h2><t-es>Clientes desiguales</t-es><t-en>Unequal clients</t-en></h2><div class="tags"><a class="tag" href="#guia">P3</a></div></div></header>
+
+  <p><t-es>En la vida real los clientes no se parecen: ni en sus <b>datos</b> ni en sus <b>máquinas</b>.</t-es><t-en>In real life the clients aren't alike: not in their <b>data</b> and not in their <b>machines</b>.</t-en></p>
+
+  <h3 style="margin-top:6px"><t-es>Datos Non-IID → deriva de clientes</t-es><t-en>Non-IID data → client drift <i class="esx">deriva de clientes</i></t-en></h3>
+  <p class="muted small"><t-es><b>Non-IID</b> = no independientes ni idénticamente distribuidos: cada persona se mueve distinto, cada hospital ve otra prevalencia.</t-es><t-en><b>Non-IID</b> = not independent and identically distributed: each person moves differently, each hospital sees a different prevalence.</t-en></p>
+  <div class="card drift-card" id="drift">
+    <div class="drift-top">
+      <div class="seg" role="group" aria-label="Datos" data-aria-en="Data"><button class="btn sm" data-m="iid">IID</button><button class="btn sm on" data-m="non">Non-IID</button></div>
+      <label class="drift-e"><span><t-es>Épocas locales</t-es><t-en>Local epochs</t-en></span><input type="range" id="dr-e" min="1" max="20" value="12"><b class="num" id="dr-ev">12</b></label>
+      <button class="btn sm" id="dr-play"><t-es>↻ Repetir</t-es><t-en>↻ Replay</t-en></button>
+    </div>
+    <svg id="dr-svg" class="dr-svg" viewBox="0 0 400 250" role="img" aria-label="Cada cliente da pasos hacia su propio óptimo y el servidor promedia" data-aria-en="Each client steps towards its own optimum and the server averages"></svg>
+    <div class="dr-foot">
+      <div class="legend"><span><b class="star">★</b><t-es>óptimo global</t-es><t-en>global optimum</t-en></span><span><i class="gdot"></i><t-es>modelo global</t-es><t-en>global model</t-en></span><span><b class="xk">✕</b><t-es>óptimo de cada cliente</t-es><t-en>each client's optimum</t-en></span></div>
+      <span class="num dr-read" id="dr-read"></span>
+    </div>
+    <p class="drift-msg" id="dr-msg"></p>
+  </div>
+  <div class="key reveal"><p><t-es><b>Efecto:</b> las actualizaciones apuntan en direcciones distintas → el modelo global converge más despacio y pierde precisión. Y un único modelo global puede rendir mal con cada usuario concreto.</t-es><t-en><b>Effect:</b> the updates point in different directions → the global model converges more slowly and loses accuracy. And a single global model may perform poorly for each individual user.</t-en></p></div>
+
+  <h3><t-es>Recursos desiguales → rezagados</t-es><t-en>Unequal resources → stragglers <i class="esx">rezagados</i></t-en></h3>
+  <div class="card strag" id="strag">
+    <div class="seg" role="group" aria-label="Política de ronda" data-aria-en="Round policy"><button class="btn sm on" data-s="all"><t-es>Esperar a todos</t-es><t-en>Wait for everyone</t-en></button><button class="btn sm" data-s="dl"><t-es>Plazo fijo</t-es><t-en>Fixed deadline</t-en></button></div>
+    <div class="sg-rows" id="sg-rows"></div>
+    <p class="sg-msg" id="sg-msg"></p>
+  </div>
+  <p class="muted small" style="margin-top:8px"><t-es>Diferencias de CPU, memoria, batería o ancho de banda. Tiempos ilustrativos.</t-es><t-en>Differences in CPU, memory, battery or bandwidth. Times are illustrative.</t-en></p>
+
+  <div class="g2" style="margin-top:14px">
+    <div class="card reveal">
+      <h4><t-es>Contra los datos Non-IID</t-es><t-en>Against non-IID data</t-en></h4>
+      <ul class="ticks ok">
+        <li><t-es><b>Personalización local</b> (transfer learning, ajuste fino): caso FedHealth (<a href="#cuando">06</a>).</t-es><t-en><b>Local personalisation</b> (transfer learning, fine-tuning): the FedHealth case (<a href="#cuando">06</a>).</t-en></li>
+        <li><t-es><b>Regularización proximal (FedProx):</b> penaliza alejarse del modelo global.</t-es><t-en><b>Proximal regularisation (FedProx):</b> penalises drifting away from the global model.</t-en></li>
+        <li><t-es><b>Clustered FL:</b> agrupa clientes parecidos.</t-es><t-en><b>Clustered FL:</b> groups similar clients together.</t-en></li>
+      </ul>
+    </div>
+    <div class="card reveal">
+      <h4><t-es>Contra rezagados y coste de red</t-es><t-en>Against stragglers and network cost</t-en></h4>
+      <ul class="ticks ok">
+        <li><t-es>Seleccionar un subconjunto de clientes por ronda y tolerar desconexiones.</t-es><t-en>Select a subset of clients per round and tolerate disconnections.</t-en></li>
+        <li><t-es>Compresión y cuantización de las actualizaciones.</t-es><t-en>Compressing and quantising the updates.</t-en></li>
+        <li><t-es>Más cómputo local por ronda → menos rondas (pero, con Non-IID, más deriva).</t-es><t-en>More local computation per round → fewer rounds (but, with non-IID data, more drift).</t-en></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 04 FUGAS ============ -->
+<section class="sec" id="fugas">
+  <header class="sec-h"><span class="sec-n">04</span><div><h2><t-es>Datos en casa ≠ privacidad</t-es><t-en>Data at home ≠ privacy</t-en></h2><div class="tags"><a class="tag" href="#guia">P4</a></div></div></header>
+
+  <p><t-es>Los datos no salen, pero las <b>actualizaciones</b> contienen información matemática directa sobre las muestras que las generaron. Un servidor curioso o un atacante que las intercepte puede explotarla.</t-es><t-en>The data doesn't leave, but the <b>updates</b> contain direct mathematical information about the samples that produced them. A curious server, or an attacker who intercepts them, can exploit it.</t-en></p>
+
+  <div class="card inv" id="inv">
+    <div class="inv-row">
+      <figure><canvas id="inv-x" width="12" height="12"></canvas><figcaption><t-es>Dato privado<small>nunca sale del cliente</small></t-es><t-en>Private data<small>never leaves the client</small></t-en></figcaption></figure>
+      <span class="inv-ar" aria-hidden="true">→</span>
+      <figure><canvas id="inv-g" width="180" height="132"></canvas><figcaption><t-es>Gradiente enviado<small>lo que intercepta el atacante</small></t-es><t-en>Gradient sent<small>what the attacker intercepts</small></t-en></figcaption></figure>
+      <span class="inv-ar" aria-hidden="true">→</span>
+      <figure><canvas id="inv-r" width="12" height="12"></canvas><figcaption><t-es>Reconstrucción<small>del atacante</small></t-es><t-en>Reconstruction<small>by the attacker</small></t-en></figcaption></figure>
+    </div>
+    <div class="inv-foot">
+      <div class="seg" role="group" aria-label="Protección" data-aria-en="Protection"><button class="btn sm on" data-dp="0"><t-es>Sin protección</t-es><t-en>No protection</t-en></button><button class="btn sm" data-dp="1"><t-es>+ ruido DP</t-es><t-en>+ DP noise</t-en></button></div>
+      <span class="num inv-it" id="inv-it"></span>
+      <button class="btn sm" id="inv-play"><t-es>↻ Repetir</t-es><t-en>↻ Replay</t-en></button>
+    </div>
+    <p class="inv-msg" id="inv-msg"></p>
+  </div>
+  <p class="muted small" style="margin-top:8px"><t-es>Ilustración simplificada: el atacante ajusta una entrada falsa hasta que su gradiente coincide con el interceptado.</t-es><t-en>Simplified illustration: the attacker tunes a fake input until its gradient matches the intercepted one.</t-en></p>
+
+  <div class="g3 stagger" style="margin-top:14px">
+    <div class="card mini risk"><span class="ico" aria-hidden="true">⟲</span><h4><t-es>Inversión de gradientes</t-es><t-en>Gradient inversion</t-en></h4><p><t-es>(<i>deep leakage</i>) Busca por optimización una entrada sintética cuyo gradiente coincida con el interceptado → reconstruye imágenes, textos o bioseñales.</t-es><t-en>(<i>deep leakage</i>) <i class="esx">inversión de gradientes</i> Optimises a synthetic input until its gradient matches the intercepted one → rebuilds images, text or biosignals.</t-en></p></div>
+    <div class="card mini risk"><span class="ico" aria-hidden="true">∈</span><h4><t-es>Inferencia de pertenencia</t-es><t-en>Membership inference</t-en></h4><p><t-es>¿Estaba el registro de <b>esta persona</b> en el entrenamiento de este nodo? Se responde con alta probabilidad.</t-es><t-en><i class="esx">inferencia de pertenencia</i> Was <b>this person's</b> record in this node's training data? It can be answered with high probability.</t-en></p></div>
+    <div class="card mini risk"><span class="ico" aria-hidden="true">◎</span><h4><t-es>Inferencia de propiedades</t-es><t-en>Property inference</t-en></h4><p><t-es>Deduce atributos sensibles no declarados de un grupo (una patología, fatiga) por cómo evolucionan sus parámetros.</t-es><t-en><i class="esx">inferencia de propiedades</i> Deduces undeclared sensitive attributes of a group (a condition, fatigue) from how its parameters evolve.</t-en></p></div>
+  </div>
+  <div class="warn reveal"><p><t-es><b>Y además, integridad:</b> un nodo malicioso (<b>ataque bizantino</b>) puede envenenar sus datos (<i>data poisoning</i>) o manipular sus gradientes (<i>model poisoning</i>, puertas traseras) para sesgar el modelo global.</t-es><t-en><b>And integrity too:</b> a malicious node (<b>Byzantine attack</b>) can poison its data (<i>data poisoning</i>) or tamper with its gradients (<i>model poisoning</i>, backdoors) to bias the global model.</t-en></p></div>
+
+  <h3><t-es>¿Dónde puede filtrarse?</t-es><t-en>Where can it leak?</t-en></h3>
+  <div class="card leak reveal">
+    <div class="lk-flow">
+      <span class="lk-n"><t-es>Cliente<small>datos D<sub>k</sub></small></t-es><t-en>Client<small>data D<sub>k</sub></small></t-en></span>
+      <span class="lk-e"><i class="lk-w">1</i></span>
+      <span class="lk-n"><t-es>Servidor<small>agrega</small></t-es><t-en>Server<small>aggregates</small></t-en></span>
+      <span class="lk-e"><i class="lk-w">2</i></span>
+      <span class="lk-n"><t-es>Modelo final<small>se usa y se consulta</small></t-es><t-en>Final model<small>used and queried</small></t-en></span>
+    </div>
+    <div class="lk-legend">
+      <p><i class="lk-w">1</i> <t-es><b>Actualización individual</b> (en tránsito o en el servidor) → inversión de gradientes, inferencias sobre un nodo. <span class="up">La cubren la agregación segura y el HE.</span></t-es><t-en><b>Individual update</b> (in transit or at the server) → gradient inversion, inferences about one node. <span class="up">Secure aggregation and HE cover it.</span></t-en></p>
+      <p><i class="lk-w">2</i> <t-es><b>Modelo final</b> → inferencia de pertenencia o de propiedades sobre el modelo ya entrenado. <span class="down">La agregación segura y el HE no la cubren;</span> la DP limita lo que revela.</t-es><t-en><b>Final model</b> → membership or property inference on the trained model. <span class="down">Secure aggregation and HE don't cover it;</span> DP limits what it reveals.</t-en></p>
+    </div>
+  </div>
+  <div class="key reveal"><p><t-es><b>Aclaración del profesor:</b> proteger las actualizaciones durante la agregación <b>no elimina necesariamente</b> las fugas de información a través del modelo final.</t-es><t-en><b>The professor's clarification:</b> protecting the updates during aggregation <b>does not necessarily remove</b> information leaks through the final model.</t-en></p></div>
+</section>
+
+<!-- ============ 05 PETs ============ -->
+<section class="sec" id="pets">
+  <header class="sec-h"><span class="sec-n">05</span><div><h2><t-es>Técnicas de mejora de la privacidad (PETs)</t-es><t-en>Privacy-enhancing technologies (PETs)</t-en></h2><div class="tags"><a class="tag" href="#guia">P5</a></div></div></header>
+
+  <div class="card pet-card" id="pet">
+    <div class="seg pet-tabs" role="tablist" aria-label="Técnica" data-aria-en="Technique">
+      <button class="btn sm on" data-p="dp" role="tab"><t-es>Privacidad diferencial</t-es><t-en>Differential privacy</t-en></button>
+      <button class="btn sm" data-p="he" role="tab"><t-es>Cifrado homomórfico</t-es><t-en>Homomorphic encryption</t-en></button>
+      <button class="btn sm" data-p="sa" role="tab"><t-es>Agregación segura</t-es><t-en>Secure aggregation</t-en></button>
+    </div>
+
+    <!-- DP -->
+    <div class="pet-pane on" data-p="dp">
+      <p class="pet-how"><t-es><b>Cómo:</b> añade ruido estadístico calibrado (gaussiano o laplaciano) a los gradientes, antes de enviarlos (<b>DP local</b>) o al agregar. <b>ε</b> = presupuesto de privacidad.</t-es><t-en><b>How:</b> adds calibrated statistical noise (Gaussian or Laplacian) to the gradients, before sending them (<b>local DP</b>) or during aggregation. <b>ε</b> = privacy budget.</t-en></p>
+      <label class="eps"><span><t-es>más privacidad</t-es><t-en>more privacy</t-en></span><input type="range" id="dp-eps" min="0" max="100" value="45" aria-label="epsilon"><span><t-es>más precisión</t-es><t-en>more accuracy</t-en></span></label>
+      <div class="dp-vis">
+        <svg id="dp-arrows" viewBox="0 0 200 150" aria-hidden="true"></svg>
+        <svg id="dp-curve" viewBox="0 0 220 150" aria-hidden="true"></svg>
+      </div>
+      <p class="dp-read" id="dp-read" aria-live="polite"></p>
+      <div class="pc"><p class="up"><t-es><b>+</b> Garantía matemática formal (ε) frente a reconstrucción e inferencia. Poco coste de CPU.</t-es><t-en><b>+</b> Formal mathematical guarantee (ε) against reconstruction and inference. Low CPU cost.</t-en></p><p class="down"><t-es><b>−</b> Compromiso directo: un ε muy estricto reduce la precisión.</t-es><t-en><b>−</b> A direct trade-off: a very strict ε reduces accuracy.</t-en></p></div>
+    </div>
+
+    <!-- HE -->
+    <div class="pet-pane" data-p="he">
+      <p class="pet-how"><t-es><b>Cómo:</b> el servidor hace operaciones (sumas, medias) <b>directamente sobre parámetros cifrados</b>, sin descifrarlos.</t-es><t-en><b>How:</b> the server performs operations (sums, averages) <b>directly on encrypted parameters</b>, without decrypting them.</t-en></p>
+      <div class="he-flow">
+        <span class="he-box a">🔒 <b class="num"><t-es>0,4</t-es><t-en>0.4</t-en></b></span>
+        <span class="he-op">+</span>
+        <span class="he-box b">🔒 <b class="num"><t-es>0,8</t-es><t-en>0.8</t-en></b></span>
+        <span class="he-ar">→</span>
+        <span class="he-srv"><small><t-es>servidor</t-es><t-en>server</t-en></small>⊕</span>
+        <span class="he-ar">→</span>
+        <span class="he-box r">🔒 <b class="num"><t-es>1,2</t-es><t-en>1.2</t-en></b></span>
+      </div>
+      <p class="muted small" style="text-align:center"><t-es>El servidor suma sin ver ni 0,4, ni 0,8, ni el 1,2: solo maneja cajas cerradas.</t-es><t-en>The server adds without ever seeing 0.4, 0.8 or 1.2: it only handles locked boxes.</t-en></p>
+      <div class="he-cost">
+        <div><span><t-es>Tamaño del mensaje</t-es><t-en>Message size</t-en></span><i class="hc plain"></i><i class="hc enc"></i></div>
+        <div><span><t-es>Cómputo</t-es><t-en>Computation</t-en></span><i class="hc plain"></i><i class="hc enc"></i></div>
+        <div class="legend"><span><i class="sw plain"></i><t-es>sin cifrar</t-es><t-en>unencrypted</t-en></span><span><i class="sw enc"></i><t-es>con HE (ilustrativo)</t-es><t-en>with HE (illustrative)</t-en></span></div>
+      </div>
+      <div class="pc"><p class="up"><t-es><b>+</b> No añade ruido: no degrada la exactitud. Oculta las actualizaciones individuales al servidor.</t-es><t-en><b>+</b> Adds no noise: accuracy isn't degraded. Hides individual updates from the server.</t-en></p><p class="down"><t-es><b>−</b> Elevada sobrecarga de cómputo y mensajes mucho más grandes.</t-es><t-en><b>−</b> High computational overhead and much larger messages.</t-en></p></div>
+    </div>
+
+    <!-- SA -->
+    <div class="pet-pane" data-p="sa">
+      <p class="pet-how"><t-es><b>Cómo (SMPC):</b> cada par de clientes acuerda una máscara aleatoria; uno la suma y el otro la resta. Al sumar todo en el servidor, <b>las máscaras se cancelan</b>.</t-es><t-en><b>How (SMPC):</b> each pair of clients agrees a random mask; one adds it and the other subtracts it. When the server adds everything up, <b>the masks cancel out</b>.</t-en></p>
+      <div class="sa" id="sa"></div>
+      <div class="sa-btns"><button class="btn sm" id="sa-new"><t-es>🎲 Nuevas máscaras</t-es><t-en>🎲 New masks</t-en></button><button class="btn sm" id="sa-drop"></button></div>
+      <div class="pc"><p class="up"><t-es><b>+</b> El servidor solo ve el resultado agregado, nunca la contribución de un cliente.</t-es><t-en><b>+</b> The server only sees the aggregate, never one client's contribution.</t-en></p><p class="down"><t-es><b>−</b> Requiere coordinación entre pares y tolerar desconexiones durante el protocolo.</t-es><t-en><b>−</b> Needs coordination between peers and tolerance of disconnections during the protocol.</t-en></p></div>
+    </div>
+  </div>
+
+  <h3><t-es>Comparativa: protegen cosas distintas</t-es><t-en>Comparison: they protect different things</t-en></h3>
+  <div class="card reveal t-wrap">
+    <table class="t pet-t">
+      <thead><tr><th></th><th>DP</th><th>HE</th><th><t-es>Agreg. segura</t-es><t-en>Secure agg.</t-en></th></tr></thead>
+      <tbody>
+        <tr><th><t-es>Oculta cada actualización al servidor</t-es><t-en>Hides each update from the server</t-en></th><td><span class="pill wa"><t-es>con ruido</t-es><t-en>noisy</t-en></span></td><td><span class="pill ok"><t-es>Sí</t-es><t-en>Yes</t-en></span></td><td><span class="pill ok"><t-es>Sí</t-es><t-en>Yes</t-en></span></td></tr>
+        <tr><th><t-es>Limita la fuga por el modelo final</t-es><t-en>Limits leakage via the final model</t-en></th><td><span class="pill ok"><t-es>Sí</t-es><t-en>Yes</t-en></span></td><td><span class="pill no">No</span></td><td><span class="pill no">No</span></td></tr>
+        <tr><th><t-es>¿Pierde precisión?</t-es><t-en>Loses accuracy?</t-en></th><td><span class="pill no"><t-es>Sí, según ε</t-es><t-en>Yes, depending on ε</t-en></span></td><td><span class="pill ok">No</span></td><td><span class="pill ok">No</span></td></tr>
+        <tr><th><t-es>Coste principal</t-es><t-en>Main cost</t-en></th><td><t-es>Precisión (CPU bajo)</t-es><t-en>Accuracy (low CPU)</t-en></td><td><t-es>Cómputo y tamaño de mensajes</t-es><t-en>Computation and message size</t-en></td><td><t-es>Coordinación y desconexiones</t-es><t-en>Coordination and dropouts</t-en></td></tr>
+        <tr><th><t-es>Encaja mejor</t-es><t-en>Best fit</t-en></th><td><t-es>Cross-device (wearables)</t-es><t-en>Cross-device (wearables)</t-en></td><td colspan="2"><t-es>Cross-silo o fases puntuales de agregación</t-es><t-en>Cross-silo or specific aggregation phases</t-en></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="key reveal"><p><t-es><b>El compromiso clave:</b> la DP es ligera pero cuesta precisión; HE y SMPC conservan la precisión pero cuestan cómputo y comunicación. En la práctica <b>se combinan</b> (p. ej. agregación segura + DP, o HE + transfer learning).</t-es><t-en><b>The key trade-off:</b> DP is lightweight but costs accuracy; HE and SMPC keep accuracy but cost computation and communication. In practice they're <b>combined</b> (e.g. secure aggregation + DP, or HE + transfer learning).</t-en></p></div>
+</section>
+
+<!-- ============ 06 CUÁNDO ============ -->
+<section class="sec" id="cuando">
+  <header class="sec-h"><span class="sec-n">06</span><div><h2><t-es>¿Cuándo usarlo en una organización?</t-es><t-en>When should an organisation use it?</t-en></h2><div class="tags"><a class="tag" href="#guia">P6</a></div></div></header>
+
+  <p><t-es>Marca lo que se cumple en tu caso:</t-es><t-en>Tick what applies to your case:</t-en></p>
+  <div class="card dec" id="dec">
+    <div class="dec-q" id="dec-q">
+      <button class="chk on" data-k="sens"><t-es>Datos sensibles o regulados (salud, banca, biometría)</t-es><t-en>Sensitive or regulated data (health, banking, biometrics)</t-en></button>
+      <button class="chk" data-k="move"><t-es>Moverlos es ilegal, caro o lento (ancho de banda, latencia)</t-es><t-en>Moving it is illegal, expensive or slow (bandwidth, latency)</t-en></button>
+      <button class="chk" data-k="own"><t-es>Varios dueños que no comparten datos (competidores, hospitales)</t-es><t-en>Several owners who won't share data (competitors, hospitals)</t-en></button>
+      <button class="chk" data-k="niid"><t-es>Cada cliente tiene datos muy distintos (Non-IID)</t-es><t-en>Each client's data is very different (non-IID)</t-en></button>
+      <button class="chk" data-k="dev"><t-es>Participan millones de dispositivos con poca batería</t-es><t-en>Millions of low-battery devices take part</t-en></button>
+    </div>
+    <div class="dec-out" id="dec-out" aria-live="polite"></div>
+  </div>
+
+  <h3><t-es>Caso: FedHealth, personalizar tras federar</t-es><t-en>Case: FedHealth, personalising after federating</t-en></h3>
+  <p class="muted small"><t-es>Wearables (acelerómetro, giroscopio, ritmo cardíaco) para reconocer actividad y apoyar el diagnóstico de Parkinson. Tres obstáculos: datos médicos privados, pocos datos etiquetados por persona y fuerte Non-IID entre personas.</t-es><t-en>Wearables (accelerometer, gyroscope, heart rate) to recognise activity and support Parkinson's diagnosis. Three obstacles: private medical data, few labelled samples per person and strong non-IID differences between people.</t-en></p>
+  <div class="card fh" id="fh">
+    <ol class="steps fh-steps" id="fh-steps">
+      <li data-i="0"><b>1</b> <t-es><strong>Nube:</strong> CNN base entrenada con datos públicos</t-es><t-en><strong>Cloud:</strong> base CNN trained on public data</t-en></li>
+      <li data-i="1"><b>2</b> <t-es><strong>Local:</strong> cada dispositivo actualiza con sus datos privados</t-es><t-en><strong>Local:</strong> each device updates on its private data</t-en></li>
+      <li data-i="2"><b>3</b> <t-es><strong>Agregación con HE:</strong> la nube no ve actualizaciones individuales</t-es><t-en><strong>Aggregation with HE:</strong> the cloud sees no individual update</t-en></li>
+      <li data-i="3"><b>4</b> <t-es><strong>Personalización:</strong> congela capas inferiores y reentrena las superiores</t-es><t-en><strong>Personalisation:</strong> freeze lower layers, retrain the upper ones</t-en></li>
+    </ol>
+    <div class="fh-vis" id="fh-vis" aria-hidden="true">
+      <div class="fh-cloud"><small><t-es>Nube</t-es><t-en>Cloud</t-en></small><div class="cnn"><i></i><i></i><i></i><i></i></div></div>
+      <div class="fh-link"><span class="fh-pk down">w</span><span class="fh-pk up">🔒</span></div>
+      <div class="fh-users">
+        <div class="fh-u u1"><small>Ana</small><div class="cnn"><i></i><i></i><i></i><i></i></div></div>
+        <div class="fh-u u2"><small>Luis</small><div class="cnn"><i></i><i></i><i></i><i></i></div></div>
+        <div class="fh-u u3"><small>Marta</small><div class="cnn"><i></i><i></i><i></i><i></i></div></div>
+      </div>
+    </div>
+    <div class="fh-key"><span><i class="sw shared"></i><t-es>capas inferiores: rasgos generales, compartidas (🔒 congeladas en la fase 4)</t-es><t-en>lower layers: general features, shared (🔒 frozen in phase 4)</t-en></span><span><i class="sw pers"></i><t-es>capas superiores: clasificación, propias de cada persona</t-es><t-en>upper layers: classification, specific to each person</t-en></span></div>
+  </div>
+  <div class="g2" style="margin-top:14px">
+    <div class="card reveal">
+      <h4><t-es>Resultado (orden cualitativo)</t-es><t-en>Result (qualitative order)</t-en></h4>
+      <div class="rank">
+        <div><span><t-es>Solo local</t-es><t-en>Local only</t-en></span><i style="--w:52%"></i></div>
+        <div><span>FedAvg</span><i style="--w:70%"></i></div>
+        <div><span>FedHealth</span><i class="best" style="--w:88%"></i></div>
+      </div>
+      <p class="small muted" style="margin-top:8px"><t-es>Solo local sobreajusta; FedAvg mejora pero sufre el Non-IID; personalizar da la mejor exactitud individual. Alineación de distribuciones: CORAL.</t-es><t-en>Local only overfits; FedAvg improves but suffers from non-IID data; personalising gives the best individual accuracy. Distribution alignment: CORAL.</t-en></p>
+    </div>
+    <div class="card reveal">
+      <h4><t-es>Límites</t-es><t-en>Limits</t-en></h4>
+      <ul class="ticks x">
+        <li><t-es>El HE aumenta el cómputo y el tamaño de los paquetes → batería de los wearables y frecuencia de sincronización.</t-es><t-en>HE increases computation and packet size → wearable battery life and sync frequency.</t-en></li>
+        <li><t-es>Sin implantación empresarial documentada: propuesta de investigación probada experimentalmente.</t-es><t-en>No documented company deployment: a research proposal tested experimentally.</t-en></li>
+      </ul>
+    </div>
+  </div>
+
+  <h3><t-es>Dónde se usa</t-es><t-en>Where it's used</t-en></h3>
+  <div class="g2 stagger">
+    <div class="card mini uses"><h4>Cross-device</h4><p><t-es>Teclado predictivo del móvil sin subir pulsaciones (agregación segura + DP). Flotas de coches conectados que mejoran la percepción sin enviar vídeo con caras y matrículas.</t-es><t-en>Predictive phone keyboards without uploading keystrokes (secure aggregation + DP). Connected car fleets that improve perception without sending video of faces and number plates.</t-en></p></div>
+    <div class="card mini uses"><h4>Cross-silo</h4><p><t-es>Farmacéuticas competidoras que entrenan juntas sin revelar moléculas. Hospitales que predicen necesidades de oxígeno (COVID-19). Bancos contra el fraude. Ciberseguridad y defensa: detectores de intrusiones sin revelar redes internas.</t-es><t-en>Competing pharma companies training together without revealing molecules. Hospitals predicting oxygen needs (COVID-19). Banks fighting fraud. Cybersecurity and defence: intrusion detectors without revealing internal networks.</t-en></p></div>
+  </div>
+  <p class="muted small" style="margin-top:8px"><t-es>No hace falta memorizar nombres: fíjate en el patrón (datos sensibles + varios dueños o millones de dispositivos).</t-es><t-en>No need to memorise names: notice the pattern (sensitive data + several owners or millions of devices).</t-en></p>
+</section>
+
+<!-- ============ 07 TRAMPAS ============ -->
+<section class="sec" id="trampas">
+  <header class="sec-h"><span class="sec-n">07</span><div><h2><t-es>Trampas típicas</t-es><t-en>Common pitfalls</t-en></h2><div class="tags"><span class="tag"><t-es>toca para girar</t-es><t-en>tap to flip</t-en></span></div></div></header>
+  <div class="flips">
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Si los datos no salen, la privacidad está garantizada.»</t-es><t-en>“If the data doesn't leave, privacy is guaranteed.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Los gradientes filtran: <b>inversión</b> e <b>inferencia de pertenencia</b>. Hacen falta PETs.</t-es><t-en>Gradients leak: <b>inversion</b> and <b>membership inference</b>. PETs are needed.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«FedAvg es la media simple de los modelos.»</t-es><t-en>“FedAvg is the simple mean of the models.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Media <b>ponderada por n<sub>k</sub></b>: 0,7, no 0,6.</t-es><t-en>Mean <b>weighted by n<sub>k</sub></b>: 0.7, not 0.6.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Con agregación segura, el modelo final ya no filtra nada.»</t-es><t-en>“With secure aggregation, the final model can't leak anything.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Protege las actualizaciones al agregar, <b>no el modelo final</b>.</t-es><t-en>It protects the updates during aggregation, <b>not the final model</b>.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Federado siempre rinde más que centralizado.»</t-es><t-en>“Federated always beats centralised.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>No garantiza mejor rendimiento; el Non-IID y los rezagados lo empeoran.</t-es><t-en>Better performance isn't guaranteed; non-IID data and stragglers make it worse.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«El cifrado homomórfico añade ruido y baja la precisión.»</t-es><t-en>“Homomorphic encryption adds noise and lowers accuracy.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Eso es la <b>DP</b>. El HE es exacto, pero caro en cómputo y en tamaño de mensaje.</t-es><t-en>That's <b>DP</b>. HE is exact, but expensive in computation and message size.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Un ε más pequeño da más precisión.»</t-es><t-en>“A smaller ε gives more accuracy.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Al revés: ε pequeño = <b>más ruido</b>, más privacidad, <b>menos</b> precisión.</t-es><t-en>The opposite: small ε = <b>more noise</b>, more privacy, <b>less</b> accuracy.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Usar FL ya cumple el RGPD.»</t-es><t-en>“Using FL means you already comply with GDPR.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>No garantiza por sí solo el cumplimiento normativo: hacen falta PETs, gobernanza y auditoría.</t-es><t-en>It doesn't on its own guarantee compliance: PETs, governance and auditing are needed.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Cross-silo = millones de móviles.»</t-es><t-en>“Cross-silo = millions of phones.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Eso es <b>cross-device</b>. Cross-silo = decenas de organizaciones estables.</t-es><t-en>That's <b>cross-device</b>. Cross-silo = dozens of stable organisations.</t-en></p></div></div></button>
+  </div>
+</section>
+
+<!-- ============ 08 QUIZ ============ -->
+<section class="sec" id="quiz">
+  <header class="sec-h"><span class="sec-n">08</span><div><h2><t-es>Ponte a prueba</t-es><t-en>Test yourself</t-en></h2><div class="tags"><span class="tag"><t-es>las opciones se barajan cada vez</t-es><t-en>options are shuffled each time</t-en></span></div></div></header>
+  <div id="quiz-host"></div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <t-es>Basado en la wiki del seminario 08 (subgrupo A) y las preguntas guía del profesorado; la presentación complementaria del profesorado no es materia evaluable. No hace falta memorizar empresas ni cifras de experimentos: sí el sentido de cada técnica, sus límites y el cálculo de FedAvg.</t-es><t-en>Based on the seminar 08 wiki (subgroup A) and the teaching staff's guiding questions; the staff's supplementary presentation is not examinable. You don't need to memorise companies or experiment figures, but you do need what each technique means, its limits and how to calculate FedAvg.</t-en>
+</footer>
+
+<script src="assets/site.js?v=3"></script>
+<script src="assets/s8.js?v=3"></script>
+</body>
+</html>
