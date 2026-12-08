@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S3 · Generación de código con IA</title>
+<meta name="description" content="PEC 2 · Seminario 03: cómo genera código un LLM (tokens, contexto, temperatura), zero-shot y few-shot, CodeBLEU, pass@k, SWE-bench, pruebas, análisis estático, revisión y aceptación en una organización. Resumen visual con test.">
+<script>try{var d=document.documentElement,t=localStorage.getItem("pec2-theme"),l=localStorage.getItem("pec2-lang");if(t)d.setAttribute("data-theme",JSON.parse(t));if(l&&JSON.parse(l)==="en"){d.setAttribute("data-lang","en");d.lang="en"}}catch(e){}document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="assets/site.css?v=6">
+<link rel="stylesheet" href="assets/s3.css?v=6">
+</head>
+<body data-sem="s3" data-title-en="S3 · AI code generation">
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html">PEC 2 · <span><t-es>Seminarios</t-es><t-en>Seminars</t-en></span></a>
+    <nav class="tabs" id="tabs" aria-label="Seminarios" data-aria-en="Seminars"></nav>
+    <div class="top-act">
+      <a class="btn sm" href="https://joejbaldwin.github.io/iao-pec2-quiz/" target="_blank" rel="noopener"><t-es>Test <span class="xs-hide">PEC 2 </span>↗</t-es><t-en><span class="xs-hide">PEC 2 </span>Quiz ↗</t-en></a>
+      <button class="btn sm lang" id="lang" aria-label="Idioma / Language"><b class="lg-es">ES</b><b class="lg-en">EN</b></button>
+      <button class="btn sm" id="theme" aria-label="Cambiar tema claro u oscuro" data-aria-en="Toggle light or dark theme">◐</button>
+    </div>
+  </div>
+  <div class="prog"><i id="prog"></i></div>
+</header>
+
+<main>
+
+<!-- ============ PORTADA ============ -->
+<section class="hero">
+  <div class="eyebrow"><t-es>Seminario 03 · PEC 2</t-es><t-en>Seminar 03 · PEC 2</t-en></div>
+  <h1><t-es>Código generado con IA: verificar antes de confiar</t-es><t-en>AI-generated code: verify before you trust</t-en></h1>
+  <p class="lead"><t-es>La idea en una frase: un asistente genera código <b>plausible</b>, no código <b>verificado</b>. El prompt orienta; las pruebas, el análisis estático y la revisión comprueban; la responsabilidad sigue siendo humana.</t-es><t-en>The idea in one sentence: an assistant generates <b>plausible</b> code, not <b>verified</b> code. The prompt steers; tests, static analysis and review check; responsibility stays human.</t-en></p>
+  <t-en><p class="muted" style="font-size:14px;margin:-4px 0 14px">The PEC is in Spanish, so key exam terms stay in Spanish in grey, e.g. context window <i class="esx">ventana de contexto</i>.</p></t-en>
+  <div class="chips"><span class="chip">≈ 8 min</span><span class="chip"><t-es>6 preguntas guía</t-es><t-en>6 guiding questions</t-en></span><span class="chip"><t-es>20 preguntas tipo test</t-es><t-en>20 multiple-choice questions</t-en></span></div>
+  <nav class="toc" aria-label="Secciones" data-aria-en="Sections">
+    <a href="#genera"><span>01</span><t-es>Cómo genera</t-es><t-en>How it generates</t-en></a>
+    <a href="#prompting"><span>02</span>Prompting</a>
+    <a href="#evaluar"><span>03</span><t-es>Evaluar asistentes</t-es><t-en>Evaluating assistants</t-en></a>
+    <a href="#planos"><span>04</span><t-es>Asistente ≠ programa</t-es><t-en>Assistant ≠ program</t-en></a>
+    <a href="#verificar"><span>05</span><t-es>Verificar</t-es><t-en>Verifying</t-en></a>
+    <a href="#adoptar"><span>06</span><t-es>Adoptarlo</t-es><t-en>Adopting it</t-en></a>
+    <a href="#trampas"><span>07</span><t-es>Trampas</t-es><t-en>Pitfalls</t-en></a>
+    <a href="#quiz"><span>08</span><t-es>Test</t-es><t-en>Quiz</t-en></a>
+  </nav>
+</section>
+
+<div class="g2" style="margin-top:22px">
+  <div class="card reveal essentials">
+    <h4><t-es>Lo esencial en 30 segundos</t-es><t-en>The essentials in 30 seconds</t-en></h4>
+    <ol class="ess">
+      <li><t-es><b>Un LLM predice el siguiente token</b>, una y otra vez. Influyen el contexto que recibe y la temperatura.</t-es><t-en><b>An LLM predicts the next token</b>, over and over. What it receives as context and the temperature both matter.</t-en></li>
+      <li><t-es><b>Zero-shot = sin ejemplos resueltos; few-shot = con ejemplos.</b> No es cuestión de longitud. Ningún prompt garantiza código correcto.</t-es><t-en><b>Zero-shot = no solved examples; few-shot = with examples.</b> It isn't about length. No prompt guarantees correct code.</t-en></li>
+      <li><t-es><b>CodeBLEU</b> mide parecido con una referencia; <b>pass@k</b> y <b>SWE-bench</b> ejecutan pruebas. Todos evalúan al asistente <i>en general</i>.</t-es><t-en><b>CodeBLEU</b> measures similarity to a reference; <b>pass@k</b> and <b>SWE-bench</b> run tests. All of them rate the assistant <i>in general</i>.</t-en></li>
+      <li><t-es><b>Verificar un programa concreto</b> = pruebas (también maliciosas) + análisis estático + revisión humana. Se complementan; ninguna garantiza cero fallos.</t-es><t-en><b>Verifying a specific program</b> = tests (malicious ones too) + static analysis + human review. They complement each other; none guarantees zero flaws.</t-en></li>
+      <li><t-es><b>La IA no responde legalmente:</b> la organización fija criterios de aceptación proporcionales al riesgo.</t-es><t-en><b>AI has no legal liability:</b> the organisation sets acceptance criteria in proportion to the risk.</t-en></li>
+    </ol>
+  </div>
+  <div class="card reveal" id="guia">
+    <h4><t-es>Preguntas guía del profesor</t-es><t-en>The professor's guiding questions</t-en></h4>
+    <ol class="guide">
+      <li><span class="tag">P1</span> <t-es>¿Cómo genera código un LLM? Papel de tokens, ventana de contexto y temperatura.</t-es><t-en>How does an LLM generate code? The role of tokens, context window and temperature.</t-en> <a href="#genera">01</a></li>
+      <li><span class="tag">P2</span> <t-es>Prompt engineering para código: zero-shot frente a few-shot.</t-es><t-en>Prompt engineering for code: zero-shot vs few-shot.</t-en> <a href="#prompting">02</a></li>
+      <li><span class="tag">P3</span> <t-es>¿Cómo se evalúan los asistentes? Métricas, benchmarks y sus límites.</t-es><t-en>How are assistants evaluated? Metrics, benchmarks and their limits.</t-en> <a href="#evaluar">03</a></li>
+      <li><span class="tag">P4</span> <t-es>Evaluar un asistente frente a verificar un programa concreto.</t-es><t-en>Evaluating an assistant vs verifying one specific program.</t-en> <a href="#planos">04</a></li>
+      <li><span class="tag">P5</span> <t-es>Comprobar corrección funcional y seguridad: mecanismos, límites y complementariedad.</t-es><t-en>Checking functional correctness and security: mechanisms, limits and how they complement each other.</t-en> <a href="#verificar">05</a></li>
+      <li><span class="tag">P6</span> <t-es>Ventajas, riesgos y criterios de aceptación en una organización.</t-es><t-en>Advantages, risks and acceptance criteria in an organisation.</t-en> <a href="#adoptar">06</a></li>
+    </ol>
+  </div>
+</div>
+
+<!-- ============ 01 CÓMO GENERA ============ -->
+<section class="sec" id="genera">
+  <header class="sec-h"><span class="sec-n">01</span><div><h2><t-es>¿Cómo genera código un LLM?</t-es><t-en>How does an LLM generate code?</t-en></h2><div class="tags"><a class="tag" href="#guia">P1</a></div></div></header>
+
+  <p><t-es>Un <b>LLM</b> (modelo de lenguaje de gran tamaño) es una red neuronal entrenada con enormes cantidades de texto y código. Acepta instrucciones en lenguaje natural y puede generar, completar, explicar o corregir código. Tres conceptos explican lo que produce:</t-es><t-en>An <b>LLM</b> (large language model) is a neural network trained on huge amounts of text and code. It takes natural-language instructions and can generate, complete, explain or fix code. Three concepts explain what it produces:</t-en></p>
+  <div class="g3 stagger">
+    <div class="card mini concept">
+      <div class="tk-demo" aria-hidden="true"><span style="--i:0">def</span><span style="--i:1">buscar</span><span style="--i:2">_usuario</span><span style="--i:3">(</span><span style="--i:4">email</span><span style="--i:5">):</span></div>
+      <h4>Token</h4>
+      <p><t-es>Trozo en que se divide el texto o el código: una palabra, parte de ella, un operador. El modelo predice el siguiente token, lo añade y repite: <b>generación autorregresiva</b>.</t-es><t-en>A piece of the text or code: a word, part of one, an operator. The model predicts the next token, appends it and repeats: <b>autoregressive generation</b> <i class="esx">generación autorregresiva</i>.</t-en></p>
+    </div>
+    <div class="card mini concept">
+      <div class="cw" aria-hidden="true"><i class="c1"><t-es>tarea</t-es><t-en>task</t-en></i><i class="c2"><t-es>requisitos</t-es><t-en>requirements</t-en></i><i class="c3"><t-es>código</t-es><t-en>code</t-en></i><i class="c4"><t-es>ejemplos</t-es><t-en>examples</t-en></i></div>
+      <h4><t-es>Ventana de contexto</t-es><t-en>Context window</t-en></h4>
+      <p><t-es>Máximo de tokens que el modelo tiene en cuenta en una interacción. Contexto <b>relevante</b> reduce suposiciones; contexto ruidoso, ambiguo o contradictorio perjudica.</t-es><t-en>The maximum number of tokens the model takes into account in one interaction. <b>Relevant</b> context reduces guesswork; noisy, ambiguous or contradictory context hurts.</t-en></p>
+    </div>
+    <div class="card mini concept">
+      <div class="tp" aria-hidden="true"><div><i style="--h:92%"></i><i style="--h:10%"></i><i style="--h:6%"></i><small><t-es>T baja</t-es><t-en>low T</t-en></small></div><div><i style="--h:48%"></i><i style="--h:34%"></i><i style="--h:26%"></i><small><t-es>T alta</t-es><t-en>high T</t-en></small></div></div>
+      <h4><t-es>Temperatura</t-es><t-en>Temperature</t-en></h4>
+      <p><t-es>Controla la variabilidad: baja → casi siempre la opción más probable; alta → más diversidad. Algunos asistentes la fijan internamente y no se puede cambiar.</t-es><t-en>Controls variability: low → almost always the most likely option; high → more diversity. Some assistants fix it internally and you can't change it.</t-en></p>
+    </div>
+  </div>
+
+  <h3><t-es>Pruébalo: el modelo elige cómo seguir</t-es><t-en>Try it: the model picks how to continue</t-en></h3>
+  <div class="card tok" id="tok">
+    <div class="tok-top">
+      <div class="seg" id="tok-ctx" role="group" aria-label="Prompt">
+        <button class="btn sm on" data-c="0"><t-es>Prompt simple</t-es><t-en>Simple prompt</t-en></button>
+        <button class="btn sm" data-c="1"><t-es>+ «usa consultas parametrizadas»</t-es><t-en>+ “use parameterised queries”</t-en></button>
+      </div>
+      <label class="tok-t"><span><t-es>Temperatura</t-es><t-en>Temperature</t-en></span><input type="range" id="tok-temp" min="0" max="150" value="70" aria-label="Temperatura" data-aria-en="Temperature"><b class="num" id="tok-tv"></b></label>
+    </div>
+    <pre class="code tok-code"><code>def buscar_usuario(email):
+    ...
+    cursor.execute(<span id="tok-out" class="tok-cur">▌</span></code></pre>
+    <div class="tok-bars" id="tok-bars"></div>
+    <div class="tok-btns"><button class="btn sm" id="tok-1"><t-es>▶ Generar 1</t-es><t-en>▶ Generate 1</t-en></button><button class="btn sm" id="tok-20"><t-es>Generar ×20</t-es><t-en>Generate ×20</t-en></button><span class="tok-tally" id="tok-tally" aria-hidden="true"></span></div>
+    <p class="tok-msg" id="tok-msg" aria-live="polite"></p>
+    <p class="muted small" style="margin:0"><t-es>Ilustrativo: probabilidades inventadas; cada opción agrupa varios tokens.</t-es><t-en>Illustrative: made-up probabilities; each option bundles several tokens.</t-en></p>
+  </div>
+  <div class="key reveal"><p><t-es><b>Para el examen:</b> predecir código <b>plausible</b> no es lo mismo que código <b>correcto</b> (puede ser sintácticamente válido y no resolver el problema). Más contexto solo ayuda si es relevante. Una temperatura baja da respuestas <b>más predecibles, no más correctas</b>.</t-es><t-en><b>For the exam:</b> predicting <b>plausible</b> code is not the same as <b>correct</b> code (it can be syntactically valid and still not solve the problem). More context only helps if it's relevant. A low temperature gives <b>more predictable answers, not more correct ones</b>.</t-en></p></div>
+</section>
+
+<!-- ============ 02 PROMPTING ============ -->
+<section class="sec" id="prompting">
+  <header class="sec-h"><span class="sec-n">02</span><div><h2><t-es>Prompt engineering: zero-shot y few-shot</t-es><t-en>Prompt engineering: zero-shot and few-shot</t-en></h2><div class="tags"><a class="tag" href="#guia">P2</a></div></div></header>
+
+  <p><t-es>Un <b>prompt</b> es la instrucción y la información que damos al modelo. El <b>prompt engineering</b> la diseña para orientar la respuesta: <b>qué</b> debe hacer, <b>cómo</b> debe comportarse (requisitos, casos especiales), <b>dónde</b> (lenguaje, bibliotecas) y <b>qué resultado</b> esperamos (formato, ejemplos). Misma tarea, tres prompts:</t-es><t-en>A <b>prompt</b> is the instruction and information we give the model. <b>Prompt engineering</b> designs it to steer the answer: <b>what</b> it must do, <b>how</b> it must behave (requirements, special cases), <b>where</b> (language, libraries) and <b>what result</b> we expect (format, examples). Same task, three prompts:</t-en></p>
+
+  <div class="card pr" id="pr">
+    <div class="seg pr-tabs" role="tablist" aria-label="Técnica" data-aria-en="Technique">
+      <button class="btn sm on" data-p="0" role="tab">Zero-shot</button>
+      <button class="btn sm" data-p="1" role="tab"><t-es>Zero-shot + requisitos</t-es><t-en>Zero-shot + requirements</t-en></button>
+      <button class="btn sm" data-p="2" role="tab">Few-shot</button>
+    </div>
+
+    <div class="pr-pane on" data-p="0">
+      <div class="pr-meta"><span class="pill wa"><t-es>0 ejemplos resueltos → zero-shot</t-es><t-en>0 solved examples → zero-shot</t-en></span><span class="pr-len" style="--w:14%"><small><t-es>longitud del prompt</t-es><t-en>prompt length</t-en></small><i></i></span></div>
+      <div class="pr-grid">
+        <div><small class="lbl">Prompt</small><blockquote class="pr-prompt"><t-es>«Escribe una función en Python que busque un usuario por su email en una base de datos SQLite.»</t-es><t-en>“Write a Python function that looks up a user by email in an SQLite database.”</t-en></blockquote></div>
+        <div><small class="lbl"><t-es>Código generado (simplificado)</t-es><t-en>Generated code (simplified)</t-en></small>
+<pre class="code"><code>def buscar_usuario(email):
+    conn = sqlite3.connect("usuarios.db")
+    cursor = conn.cursor()
+<mark class="bad">    cursor.execute(f"SELECT * FROM usuarios WHERE email = '{email}'")</mark>
+    usuario = cursor.fetchone()
+<mark class="wa">    conn.close()</mark>
+    return usuario</code></pre></div>
+      </div>
+      <ul class="pr-checks"><li class="no"><t-es>Inyección SQL: mete el email en la consulta con un f-string</t-es><t-en>SQL injection: puts the email into the query with an f-string</t-en></li><li class="no"><t-es>SELECT *: devuelve la fila entera</t-es><t-en>SELECT *: returns the whole row</t-en></li><li class="no"><t-es>Si la consulta falla, close() no se ejecuta</t-es><t-en>If the query fails, close() never runs</t-en></li></ul>
+      <p class="pr-note"><t-es>Parece funcionar, pero <b>el modelo decidió por su cuenta todo lo que no se pidió</b> (lo más habitual en sus datos, no lo más seguro).</t-es><t-en>It looks like it works, but <b>the model decided on its own everything that wasn't asked for</b> (what's most common in its data, not what's safest).</t-en></p>
+    </div>
+
+    <div class="pr-pane" data-p="1">
+      <div class="pr-meta"><span class="pill wa"><t-es>0 ejemplos resueltos → sigue siendo zero-shot</t-es><t-en>0 solved examples → still zero-shot</t-en></span><span class="pr-len" style="--w:46%"><small><t-es>longitud del prompt</t-es><t-en>prompt length</t-en></small><i></i></span></div>
+      <div class="pr-grid">
+        <div><small class="lbl">Prompt</small><blockquote class="pr-prompt"><t-es>«…busque un usuario por su email en SQLite. <b>Requisitos:</b><br>· nombre <code>buscar_usuario_por_email(email)</code><br>· BD usuarios.db, tabla usuarios (id, email)<br>· devuelve el id o None si no existe<br>· el email se trata como dato, no como parte de la consulta<br>· la conexión se cierra siempre, aunque haya un error»</t-es><t-en>“…looks up a user by email in SQLite. <b>Requirements:</b><br>· name <code>buscar_usuario_por_email(email)</code><br>· DB usuarios.db, table usuarios (id, email)<br>· returns the id, or None if not found<br>· the email is treated as data, not as part of the query<br>· the connection is always closed, even on error”</t-en></blockquote></div>
+        <div><small class="lbl"><t-es>Código generado (simplificado)</t-es><t-en>Generated code (simplified)</t-en></small>
+<pre class="code"><code>def buscar_usuario_por_email(email):
+    conexion = sqlite3.connect("usuarios.db")
+    try:
+        cursor = conexion.cursor()
+<mark class="good">        cursor.execute("SELECT id FROM usuarios WHERE email = ?", (email,))</mark>
+        fila = cursor.fetchone()
+        return fila[0] if fila is not None else None
+<mark class="good">    finally:
+        conexion.close()</mark></code></pre></div>
+      </div>
+      <ul class="pr-checks"><li class="ok"><t-es>Consulta parametrizada (<code>?</code>): el email es un dato</t-es><t-en>Parameterised query (<code>?</code>): the email is data</t-en></li><li class="ok"><t-es>Solo la columna id</t-es><t-en>Only the id column</t-en></li><li class="ok"><t-es>try/finally: cierra siempre</t-es><t-en>try/finally: always closes</t-en></li></ul>
+      <p class="pr-note"><t-es>Las decisiones implícitas pasan a ser explícitas. Pero <b>solo funciona si sabes qué pedir</b>, y cumplir la lista no prueba que el código sea seguro en todo lo demás. Requisito vago: «que sea seguro»; comprobable: «usa consultas parametrizadas».</t-es><t-en>Implicit decisions become explicit. But <b>it only works if you know what to ask for</b>, and meeting the list doesn't prove the code is safe in everything else. Vague requirement: “make it secure”; checkable: “use parameterised queries”.</t-en></p>
+    </div>
+
+    <div class="pr-pane" data-p="2">
+      <div class="pr-meta"><span class="pill ok"><t-es>2 ejemplos resueltos → few-shot</t-es><t-en>2 solved examples → few-shot</t-en></span><span class="pr-len" style="--w:92%"><small><t-es>longitud del prompt</t-es><t-en>prompt length</t-en></small><i></i></span></div>
+      <div class="pr-grid">
+        <div><small class="lbl">Prompt</small><blockquote class="pr-prompt"><t-es>«Observa estos dos ejemplos de funciones de consulta:<br><span class="ex">Ejemplo 1: buscar un producto por su id</span><span class="ex">Ejemplo 2: buscar un libro por su ISBN</span>Ahora, siguiendo su estilo: busca un usuario por su correo en user.db.»</t-es><t-en>“Look at these two example query functions:<br><span class="ex">Example 1: find a product by its id</span><span class="ex">Example 2: find a book by its ISBN</span>Now, following their style: find a user by email in user.db.”</t-en></blockquote></div>
+        <div><small class="lbl"><t-es>Código generado (simplificado)</t-es><t-en>Generated code (simplified)</t-en></small>
+<pre class="code"><code>def buscar_usuario_por_correo(correo: str) -> Optional[tuple]:
+    """Busca un usuario por su correo electrónico."""
+<mark class="wa">    with sqlite3.connect("user.db") as conexion:</mark>
+<mark class="good">        cur = conexion.execute(
+            "SELECT id, nombre, correo FROM usuarios WHERE correo = ?",
+            (correo,))</mark>
+        return cur.fetchone()</code></pre></div>
+      </div>
+      <ul class="pr-checks"><li class="ok"><t-es>Parametrizada y sin SELECT *, como los ejemplos</t-es><t-en>Parameterised and no SELECT *, like the examples</t-en></li><li class="ok"><t-es>Type hints y docstring: estilo homogéneo</t-es><t-en>Type hints and docstring: consistent style</t-en></li><li class="wa"><t-es><code>with</code> gestiona la transacción, pero no cierra la conexión</t-es><t-en><code>with</code> manages the transaction but doesn't close the connection</t-en></li></ul>
+      <p class="pr-note"><t-es>Imita el patrón de los ejemplos <b>sin reentrenarse</b> (aprendizaje en contexto)… y hereda también sus defectos. Además tuvo que suponer la tabla y las columnas.</t-es><t-en>It imitates the examples' pattern <b>without retraining</b> (in-context learning <i class="esx">aprendizaje en contexto</i>)… and inherits their flaws too. It also had to guess the table and columns.</t-en></p>
+    </div>
+  </div>
+
+  <div class="card reveal t-wrap" style="margin-top:14px">
+    <table class="t cmp">
+      <thead><tr><th></th><th>Zero-shot</th><th><t-es>Zero-shot + requisitos</t-es><t-en>Zero-shot + requirements</t-en></th><th>Few-shot</th></tr></thead>
+      <tbody>
+        <tr><th><t-es>Qué recibe</t-es><t-en>What it gets</t-en></th><td><t-es>Solo la instrucción</t-es><t-en>Just the instruction</t-en></td><td><t-es>Instrucción + lista de condiciones comprobables</t-es><t-en>Instruction + a list of checkable conditions</t-en></td><td><t-es>Tarea + ejemplos resueltos + nueva petición</t-es><t-en>Task + solved examples + the new request</t-en></td></tr>
+        <tr><th><t-es>Ventajas</t-es><t-en>Pros</t-en></th><td><t-es>Rápido, pocos tokens; vale para tareas simples y comunes</t-es><t-en>Fast, few tokens; fine for simple, common tasks</t-en></td><td><t-es>Menos ambigüedad con pocos tokens; la lista sirve luego para verificar</t-es><t-en>Less ambiguity for few tokens; the list doubles as a verification checklist</t-en></td><td><t-es>Guía formato y estilo (mejor mostrar que describir); consistencia en tareas repetitivas</t-es><t-en>Steers format and style (showing beats describing); consistency in repetitive tasks</t-en></td></tr>
+        <tr><th><t-es>Límites</t-es><t-en>Limits</t-en></th><td><t-es>Ambiguo: el modelo decide bibliotecas, errores y validación</t-es><t-en>Ambiguous: the model decides libraries, errors and validation</t-en></td><td><t-es>Solo cumple lo escrito; exige saber qué pedir; puede aplicarlo mal</t-es><t-en>Only does what's written; you must know what to ask; it may apply it wrongly</t-en></td><td><t-es>Más tokens y tiempo; ocupa contexto; copia los errores de los ejemplos; prepararlos cuesta</t-es><t-en>More tokens and time; uses up context; copies the examples' mistakes; they take effort to prepare</t-en></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3><t-es>¿Qué técnica es mejor? Depende</t-es><t-en>Which technique is best? It depends</t-en></h3>
+  <p class="small muted"><t-es>Un estudio empírico (Santana et al., 2025) comparó 14 técnicas en 10 tareas de ingeniería del software con 4 modelos. Conclusión: <b>no hay técnica universal</b>; depende de la tarea y del modelo.</t-es><t-en>An empirical study (Santana et al., 2025) compared 14 techniques on 10 software engineering tasks with 4 models. Conclusion: <b>there's no universal technique</b>; it depends on the task and the model.</t-en></p>
+  <div class="g3 stagger">
+    <div class="card mini"><h4><t-es>Ejemplos relevantes ayudan</t-es><t-en>Relevant examples help</t-en></h4><p><t-es>Elegir automáticamente ejemplos parecidos al problema (ES-KNN, un few-shot automático) fue lo mejor en la mitad de las tareas. Ejemplos cualquiera, no.</t-es><t-en>Automatically picking examples similar to the problem (ES-KNN, an automatic few-shot) did best in half the tasks. Any old examples won't.</t-en></p></div>
+    <div class="card mini"><h4><t-es>Más complejo ≠ mejor</t-es><t-en>More complex ≠ better</t-en></h4><p><t-es>Generar varias respuestas y elegir una (USC) mejoró poco y tardó más. Que el modelo se invente sus ejemplos (SG-ICL) no superó al prompt sencillo al corregir errores.</t-es><t-en>Generating several answers and picking one (USC) gained little and took longer. Having the model invent its own examples (SG-ICL) didn't beat the simple prompt at bug fixing.</t-en></p></div>
+    <div class="card mini"><h4><t-es>Siempre hay un coste</t-es><t-en>There's always a cost</t-en></h4><p><t-es>Elegir = equilibrar calidad, tokens/tiempo y la tarea. Lo más asociado a buenos resultados: instrucciones estructuradas y ejemplos relevantes (correlaciones, no causas).</t-es><t-en>Choosing = balancing quality, tokens/time and the task. Most associated with good results: structured instructions and relevant examples (correlations, not causes).</t-en></p></div>
+  </div>
+  <div class="key reveal"><p><t-es><b>Aclaración del profesor:</b> zero-shot y few-shot se diferencian por la <b>ausencia o presencia de ejemplos resueltos</b>, no por la longitud de las instrucciones. <b>Ninguna estrategia de prompting garantiza la corrección del código.</b></t-es><t-en><b>The professor's clarification:</b> zero-shot and few-shot differ in the <b>absence or presence of solved examples</b>, not in how long the instructions are. <b>No prompting strategy guarantees correct code.</b></t-en></p></div>
+</section>
+
+<!-- ============ 03 EVALUAR ============ -->
+<section class="sec" id="evaluar">
+  <header class="sec-h"><span class="sec-n">03</span><div><h2><t-es>¿Cómo se evalúa a un asistente?</t-es><t-en>How is an assistant evaluated?</t-en></h2><div class="tags"><a class="tag" href="#guia">P3</a></div></div></header>
+
+  <p><t-es>Dos familias de métricas que responden a preguntas distintas:</t-es><t-en>Two families of metrics that answer different questions:</t-en></p>
+  <div class="g2 stagger">
+    <div class="card mini"><h4><t-es>Similitud: CodeBLEU</t-es><t-en>Similarity: CodeBLEU</t-en></h4><p><t-es>Compara el código con una solución de referencia: coincidencia de tokens + estructura sintáctica + flujo de datos. Escala 0–100, <b>sin ejecutar nada</b>. 42 puntos ≠ 42 % correcto.</t-es><t-en>Compares the code with a reference solution: token overlap + syntactic structure + data flow. Scale 0–100, <b>nothing is run</b>. 42 points ≠ 42% correct.</t-en></p></div>
+    <div class="card mini"><h4><t-es>Ejecución: pruebas</t-es><t-en>Execution: tests</t-en></h4><p><t-es>Ejecuta el código contra pruebas unitarias ocultas: solo cuenta si las pasa todas. Así funcionan <b>HumanEval</b> (funciones Python a partir de firma + docstring) y <b>SWE-bench</b>.</t-es><t-en>Runs the code against hidden unit tests: it only counts if it passes them all. That's how <b>HumanEval</b> (Python functions from a signature + docstring) and <b>SWE-bench</b> work.</t-en></p></div>
+  </div>
+
+  <h3><t-es>Parecido ≠ funciona</t-es><t-en>Similar ≠ working</t-en></h3>
+  <div class="g3 stagger sim">
+    <figure class="card mini"><small class="lbl"><t-es>Referencia</t-es><t-en>Reference</t-en></small>
+<pre class="code"><code>def maximo(xs):
+    m = xs[0]
+    for x in xs:
+        if x > m: m = x
+    return m</code></pre></figure>
+    <figure class="card mini"><small class="lbl"><t-es>A · distinta pero correcta</t-es><t-en>A · different but correct</t-en></small>
+<pre class="code"><code>def maximo(xs):
+    return max(xs)</code></pre>
+      <div class="sim-p"><span class="pill no"><t-es>CodeBLEU bajo</t-es><t-en>low CodeBLEU</t-en></span><span class="pill ok"><t-es>pruebas ✓</t-es><t-en>tests ✓</t-en></span></div></figure>
+    <figure class="card mini"><small class="lbl"><t-es>B · casi igual pero con fallo</t-es><t-en>B · almost identical but buggy</t-en></small>
+<pre class="code"><code>def maximo(xs):
+    m = xs[0]
+    for x in xs:
+        if x <mark class="bad">&lt;</mark> m: m = x
+    return m</code></pre>
+      <div class="sim-p"><span class="pill ok"><t-es>CodeBLEU alto</t-es><t-en>high CodeBLEU</t-en></span><span class="pill no"><t-es>pruebas ✗</t-es><t-en>tests ✗</t-en></span></div></figure>
+  </div>
+
+  <h3><t-es>pass@k: ¿acierta en k intentos?</t-es><t-en>pass@k: does it succeed within k attempts?</t-en></h3>
+  <div class="card pk" id="pk">
+    <p class="small" style="margin-top:0"><t-es>Probabilidad de que, generando <b>k</b> soluciones, <b>al menos una</b> pase todas las pruebas. Se generan <b>n</b> muestras, se cuentan las <b>c</b> correctas y:</t-es><t-en>The probability that, generating <b>k</b> solutions, <b>at least one</b> passes all the tests. Generate <b>n</b> samples, count the <b>c</b> correct ones, and:</t-en></p>
+    <div class="formula"><span class="math">pass@k = 1 − C(n−c, k) / C(n, k)</span></div>
+    <p class="small muted" style="text-align:center;margin-top:-4px"><t-es>la fracción = probabilidad de que las k elegidas sean <b>todas incorrectas</b></t-es><t-en>the fraction = probability that the k picked are <b>all wrong</b></t-en></p>
+    <div class="pk-ctl">
+      <label><span><b>n</b> <t-es>generadas</t-es><t-en>generated</t-en></span><input type="range" id="pk-n" min="1" max="20" value="10"><b class="num" id="pk-nv"></b></label>
+      <label><span><b>c</b> <t-es>correctas</t-es><t-en>correct</t-en></span><input type="range" id="pk-c" min="0" max="10" value="3"><b class="num" id="pk-cv"></b></label>
+      <label><span><b>k</b> <t-es>intentos</t-es><t-en>attempts</t-en></span><input type="range" id="pk-k" min="1" max="10" value="1"><b class="num" id="pk-kv"></b></label>
+    </div>
+    <div class="pk-dots" id="pk-dots" aria-hidden="true"></div>
+    <div class="pk-calc math" id="pk-calc" aria-live="polite"></div>
+    <div class="pk-btns">
+      <button class="btn sm" id="pk-draw"><t-es>🎲 Elegir k al azar</t-es><t-en>🎲 Pick k at random</t-en></button>
+      <button class="btn sm" data-k="1"><t-es>Ejemplo: n=10, c=3, k=1</t-es><t-en>Example: n=10, c=3, k=1</t-en></button>
+      <button class="btn sm" data-k="5">k=5</button>
+    </div>
+    <p class="pk-msg" id="pk-msg" aria-live="polite"></p>
+  </div>
+  <p class="small muted"><t-es><b>pass@1</b> se parece al uso real (aceptar la primera sugerencia). Un <b>pass@100</b> alto solo sirve si hay un oráculo (una batería de pruebas completa) que identifique cuál de las cien es la buena.</t-es><t-en><b>pass@1</b> matches real use (accepting the first suggestion). A high <b>pass@100</b> only helps if there's an oracle (a full test suite) to identify which of the hundred is the good one.</t-en></p>
+
+  <h3><t-es>SWE-bench: incidencias reales</t-es><t-en>SWE-bench: real issues</t-en></h3>
+  <div class="card swe" id="swe">
+    <p class="small" style="margin-top:0"><t-es>El asistente recibe una incidencia (<i>issue</i>) y el repositorio completo, y propone un <b>parche</b>. Se valida con dos grupos de pruebas:</t-es><t-en>The assistant gets an issue and the whole repository, and proposes a <b>patch</b>. It's validated with two groups of tests:</t-en></p>
+    <div class="seg" id="swe-seg"><button class="btn sm on" data-s="0"><t-es>Parche A</t-es><t-en>Patch A</t-en></button><button class="btn sm" data-s="1"><t-es>Parche B</t-es><t-en>Patch B</t-en></button></div>
+    <div class="t-wrap"><table class="t swe-t">
+      <thead><tr><th></th><th><t-es>Antes</t-es><t-en>Before</t-en></th><th><t-es>Después del parche</t-es><t-en>After the patch</t-en></th></tr></thead>
+      <tbody>
+        <tr><th>fail-to-pass <small><t-es>(la incidencia)</t-es><t-en>(the issue)</t-en></small></th><td><span class="pill no">✗</span></td><td id="swe-f2p"></td></tr>
+        <tr><th>pass-to-pass <small><t-es>(el resto del proyecto)</t-es><t-en>(the rest of the project)</t-en></small></th><td><span class="pill ok">✓</span></td><td id="swe-p2p"></td></tr>
+      </tbody>
+    </table></div>
+    <p class="swe-v" id="swe-v" aria-live="polite"></p>
+  </div>
+
+  <div class="g2" style="margin-top:14px">
+    <div class="card reveal">
+      <h4><t-es>Límites de los benchmarks</t-es><t-en>Limits of benchmarks</t-en></h4>
+      <ul class="ticks x">
+        <li><t-es>Evalúan un <b>sistema</b>: modelo + agente + herramientas + nº de intentos + entorno.</t-es><t-en>They rate a <b>system</b>: model + agent + tools + number of attempts + environment.</t-en></li>
+        <li><t-es><b>Contaminación:</b> si las tareas estaban en los datos de entrenamiento, la nota se infla.</t-es><t-en><b>Contamination</b> <i class="esx">contaminación</i>: if the tasks were in the training data, the score is inflated.</t-en></li>
+        <li><t-es><b>Sus tests también fallan:</b> SWE-bench Verified tenía pruebas demasiado estrechas (rechazan soluciones válidas) o amplias (exigen lo no pedido) y se dejó de usar.</t-es><t-en><b>Their tests fail too:</b> SWE-bench Verified had tests that were too narrow (rejecting valid fixes) or too broad (demanding unspecified behaviour) and was dropped.</t-en></li>
+        <li><t-es>Miden sobre todo <b>corrección funcional</b>, no seguridad, mantenibilidad ni encaje legal.</t-es><t-en>They mostly measure <b>functional correctness</b>, not security, maintainability or legal fit.</t-en></li>
+      </ul>
+    </div>
+    <div class="card reveal">
+      <h4><t-es>Hacia dónde van</t-es><t-en>Where they're heading</t-en></h4>
+      <ol class="evo">
+        <li><t-es>Funciones aisladas</t-es><t-en>Isolated functions</t-en></li>
+        <li><t-es>APIs y bibliotecas reales</t-es><t-en>Real APIs and libraries</t-en></li>
+        <li><t-es>Problemas nuevos (contra la contaminación)</t-es><t-en>Fresh problems (against contamination)</t-en></li>
+        <li><t-es>Repositorios completos, varios lenguajes</t-es><t-en>Whole repositories, several languages</t-en></li>
+        <li><t-es>Agentes en terminal</t-es><t-en>Agents in a terminal</t-en></li>
+        <li><t-es>Seguridad, separada de la corrección</t-es><t-en>Security, separate from correctness</t-en></li>
+      </ol>
+      <p class="small muted"><t-es>No hace falta memorizar nombres ni cifras de benchmarks.</t-es><t-en>No need to memorise benchmark names or figures.</t-en></p>
+    </div>
+  </div>
+  <div class="key reveal"><p><t-es><b>En una empresa ningún ranking decide:</b> hay tensiones entre reproducibilidad y contaminación, realismo y coste, modelo y sistema completo. Se recomienda un <b>golden set</b> interno de tareas propias representativas (corrección, seguridad, privacidad, licencias, coste, tiempo de revisión), actualizado periódicamente.</t-es><t-en><b>In a company no ranking decides:</b> there are tensions between reproducibility and contamination, realism and cost, model and whole system. The advice is an internal <b>golden set</b> of representative in-house tasks (correctness, security, privacy, licences, cost, review time), updated regularly.</t-en></p></div>
+</section>
+
+<!-- ============ 04 PLANOS ============ -->
+<section class="sec" id="planos">
+  <header class="sec-h"><span class="sec-n">04</span><div><h2><t-es>Evaluar el asistente ≠ verificar el programa</t-es><t-en>Evaluating the assistant ≠ verifying the program</t-en></h2><div class="tags"><a class="tag" href="#guia">P4</a></div></div></header>
+
+  <p><t-es>Tres planos distintos; ninguno sustituye a los otros:</t-es><t-en>Three separate levels; none replaces the others:</t-en></p>
+  <div class="planes stagger">
+    <div class="card mini plane p1"><span class="pn">1</span><h4><t-es>Evaluar el modelo</t-es><t-en>Evaluate the model</t-en></h4><p class="q"><t-es>¿Qué tal programa en general?</t-es><t-en>How well does it code in general?</t-en></p><p><t-es><b>Con:</b> benchmarks, pass@k, SWE-bench.<br><b>Da:</b> un % agregado → decidir si adoptarlo.</t-es><t-en><b>With:</b> benchmarks, pass@k, SWE-bench.<br><b>Gives:</b> an aggregate % → decide whether to adopt it.</t-en></p></div>
+    <div class="card mini plane p2"><span class="pn">2</span><h4><t-es>Verificar el artefacto</t-es><t-en>Verify the artefact</t-en></h4><p class="q"><t-es>¿Este programa concreto es correcto y seguro?</t-es><t-en>Is this specific program correct and secure?</t-en></p><p><t-es><b>Con:</b> pruebas, análisis estático, revisión humana, SBOM.<br><b>Da:</b> aceptar, corregir o rechazar el código.</t-es><t-en><b>With:</b> tests, static analysis, human review, SBOM.<br><b>Gives:</b> accept, fix or reject the code.</t-en></p></div>
+    <div class="card mini plane p3"><span class="pn">3</span><h4><t-es>Asegurar (organización y ley)</t-es><t-en>Assure (organisation and law)</t-en></h4><p class="q"><t-es>¿Podemos usarlo, integrarlo o venderlo?</t-es><t-en>Can we use, integrate or sell it?</t-en></p><p><t-es><b>Con:</b> RGPD, AI Act, responsabilidad, ciberseguridad, licencias.<br><b>Da:</b> aceptar, condicionar o rechazar.</t-es><t-en><b>With:</b> GDPR, AI Act, liability, cybersecurity, licences.<br><b>Gives:</b> accept, attach conditions or reject.</t-en></p></div>
+  </div>
+
+  <h3><t-es>Clasifica: ¿a qué plano pertenece?</t-es><t-en>Sort them: which level does each belong to?</t-en></h3>
+  <div class="card cls" id="cls"></div>
+  <div class="key reveal"><p><t-es><b>La clave:</b> un buen resultado en un benchmark no certifica <i>tu</i> función. La versión vulnerable de SQLite pasa la prueba funcional normal y puntuaría en HumanEval. La corrección funcional es <b>necesaria pero no suficiente</b>.</t-es><t-en><b>The key point:</b> a good benchmark score doesn't certify <i>your</i> function. The vulnerable SQLite version passes the normal functional test and would score on HumanEval. Functional correctness is <b>necessary but not sufficient</b>.</t-en></p></div>
+</section>
+
+<!-- ============ 05 VERIFICAR ============ -->
+<section class="sec" id="verificar">
+  <header class="sec-h"><span class="sec-n">05</span><div><h2><t-es>Comprobar corrección y seguridad</t-es><t-en>Checking correctness and security</t-en></h2><div class="tags"><a class="tag" href="#guia">P5</a></div></div></header>
+
+  <p><t-es><b>Verificar</b> = comprobar con evidencia reproducible que un programa concreto cumple sus requisitos funcionales y no funcionales. Volvemos a la función de SQLite: la versión <b>zero-shot</b> (f-string) frente a la <b>few-shot</b> (parametrizada).</t-es><t-en><b>Verifying</b> = checking with reproducible evidence that a specific program meets its functional and non-functional requirements. Back to the SQLite function: the <b>zero-shot</b> version (f-string) vs the <b>few-shot</b> one (parameterised).</t-en></p>
+
+  <h3><t-es>Laboratorio: inyección SQL (CWE-89)</t-es><t-en>Lab: SQL injection (CWE-89)</t-en></h3>
+  <div class="card sql" id="sql">
+    <div class="sql-top">
+      <div class="seg" id="sql-v"><button class="btn sm on" data-v="0"><t-es>Zero-shot (f-string)</t-es><t-en>Zero-shot (f-string)</t-en></button><button class="btn sm" data-v="1"><t-es>Few-shot (parametrizada)</t-es><t-en>Few-shot (parameterised)</t-en></button></div>
+    </div>
+    <div class="sql-in">
+      <label for="sql-email"><t-es>Correo buscado</t-es><t-en>Email searched for</t-en></label>
+      <input id="sql-email" type="text" value="ana@uc3m.es" spellcheck="false" autocomplete="off">
+      <div class="sql-pre"><button class="btn sm" data-e="ana@uc3m.es">ana@uc3m.es</button><button class="btn sm" data-e="nadie@uc3m.es">nadie@uc3m.es</button><button class="btn sm bad" data-e="' OR '1'='1">' OR '1'='1</button></div>
+    </div>
+    <small class="lbl"><t-es>Lo que ejecuta SQLite</t-es><t-en>What SQLite runs</t-en></small>
+    <pre class="code sql-q" id="sql-q"></pre>
+    <div class="sql-grid">
+      <div class="t-wrap"><table class="t sql-t" id="sql-t"><thead><tr><th>id</th><th><t-es>nombre</t-es><t-en>name</t-en></th><th>email</th></tr></thead><tbody></tbody></table></div>
+      <div class="sql-res" id="sql-res" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <h3><t-es>Tres mecanismos, tres puntos ciegos</t-es><t-en>Three mechanisms, three blind spots</t-en></h3>
+  <div class="card mech" id="mech">
+    <div class="seg mech-tabs" role="tablist">
+      <button class="btn sm on" data-m="0" role="tab"><t-es>Pruebas unitarias</t-es><t-en>Unit tests</t-en></button>
+      <button class="btn sm" data-m="1" role="tab"><t-es>Análisis estático (SAST)</t-es><t-en>Static analysis (SAST)</t-en></button>
+      <button class="btn sm" data-m="2" role="tab"><t-es>Revisión humana</t-es><t-en>Human review</t-en></button>
+    </div>
+
+    <div class="mech-pane on" data-m="0">
+      <p class="small"><t-es><b>Ejecutan</b> el código con entradas concretas (pytest).</t-es><t-en>They <b>run</b> the code with specific inputs (pytest).</t-en></p>
+<pre class="code"><code>def test_busqueda_normal():
+    assert buscar_usuario("ana@uc3m.es")
+<span class="mal">def test_entrada_maliciosa():
+    assert not buscar_usuario("' OR '1'='1")</span></code></pre>
+      <button class="chk" id="mech-mal"><t-es>Incluir la prueba con entrada maliciosa</t-es><t-en>Include the malicious-input test</t-en></button>
+      <div class="t-wrap"><table class="t mech-t">
+        <thead><tr><th></th><th>Zero-shot</th><th>Few-shot</th></tr></thead>
+        <tbody><tr><th><t-es>Búsqueda normal</t-es><t-en>Normal lookup</t-en></th><td><span class="pill ok"><t-es>PASA</t-es><t-en>PASS</t-en></span></td><td><span class="pill ok"><t-es>PASA</t-es><t-en>PASS</t-en></span></td></tr>
+        <tr id="mech-row"><th><t-es>Entrada maliciosa</t-es><t-en>Malicious input</t-en></th><td><span class="pill no"><t-es>FALLA: devuelve a Ana</t-es><t-en>FAIL: returns Ana</t-en></span></td><td><span class="pill ok"><t-es>PASA</t-es><t-en>PASS</t-en></span></td></tr></tbody>
+      </table></div>
+      <p class="mech-msg" id="mech-msg"></p>
+    </div>
+
+    <div class="mech-pane" data-m="1">
+      <p class="small"><t-es>Examinan el código <b>sin ejecutarlo</b> buscando patrones peligrosos conocidos (Bandit, Semgrep). Rápido, barato, automático en cada pull request.</t-es><t-en>They examine the code <b>without running it</b>, looking for known dangerous patterns (Bandit, Semgrep). Fast, cheap, automatic on every pull request.</t-en></p>
+<pre class="code out"><code><span class="warnl">&gt;&gt; Issue: [B608] Possible SQL injection vector through string-based query construction.</span>
+   CWE-89 · vulnerable.py:6
+   cursor.execute(f"SELECT * FROM usuarios WHERE email = '{email}'")</code></pre>
+      <p class="small"><t-es>Zero-shot: <span class="pill no">1 aviso</span> · Few-shot: <span class="pill ok">0 avisos</span>. Pero también marca esto, que es <b>seguro</b>:</t-es><t-en>Zero-shot: <span class="pill no">1 warning</span> · Few-shot: <span class="pill ok">0 warnings</span>. But it also flags this, which is <b>safe</b>:</t-en></p>
+<pre class="code"><code>TABLA = "usuarios"   # constante interna, no viene del usuario
+conexion.execute(f"SELECT COUNT(*) FROM {TABLA}")   <span class="warnl"># B608 → falso positivo</span></code></pre>
+      <p class="mech-msg"><t-es>Ve el patrón sintáctico, no el origen de los datos: <b>falsos positivos</b> (y falsos negativos en lógica de negocio o permisos). Una persona tiene que interpretar cada alerta.</t-es><t-en>It sees the syntactic pattern, not where the data comes from: <b>false positives</b> <i class="esx">falsos positivos</i> (and false negatives in business logic or permissions). A person has to interpret every alert.</t-en></p>
+    </div>
+
+    <div class="mech-pane" data-m="2">
+      <p class="small"><t-es>Una persona revisa con una checklist (catálogo CWE, guías OWASP). Saca a la luz lo que ni pytest ni Bandit vieron:</t-es><t-en>A person reviews with a checklist (CWE catalogue, OWASP guides). It surfaces what neither pytest nor Bandit saw:</t-en></p>
+      <div class="t-wrap"><table class="t mech-t">
+        <thead><tr><th></th><th>Zero-shot</th><th>Few-shot</th></tr></thead>
+        <tbody>
+          <tr><th><t-es>Consultas con parámetros</t-es><t-en>Parameterised queries</t-en></th><td><span class="pill no">No</span></td><td><span class="pill ok"><t-es>Sí</t-es><t-en>Yes</t-en></span></td></tr>
+          <tr><th><t-es>Solo los campos necesarios</t-es><t-en>Only the fields needed</t-en></th><td><span class="pill no"><t-es>No (SELECT *)</t-es><t-en>No (SELECT *)</t-en></span></td><td><span class="pill ok"><t-es>Sí</t-es><t-en>Yes</t-en></span></td></tr>
+          <tr><th><t-es>Cierra la conexión aunque haya error</t-es><t-en>Closes the connection even on error</t-en></th><td><span class="pill no">No</span></td><td><span class="pill wa"><t-es>Parcial: <code>with</code> no la cierra</t-es><t-en>Partly: <code>with</code> doesn't close it</t-en></span></td></tr>
+          <tr><th><t-es>Errores sin exponer detalles internos</t-es><t-en>Errors without exposing internals</t-en></th><td><span class="pill no">No</span></td><td><span class="pill no">No</span></td></tr>
+          <tr><th><t-es>Cuenta de BD con permisos mínimos</t-es><t-en>DB account with least privilege</t-en></th><td colspan="2"><span class="pill wa"><t-es>No se ve solo mirando el código</t-es><t-en>Can't tell from the code alone</t-en></span></td></tr>
+        </tbody>
+      </table></div>
+      <p class="mech-msg"><t-es>Detecta diseño, contexto y riesgos no previstos, pero es <b>lenta, cara</b> y depende de la experiencia (y del exceso de confianza).</t-es><t-en>It catches design, context and unforeseen risks, but it's <b>slow, expensive</b> and depends on experience (and on overconfidence).</t-en></p>
+    </div>
+  </div>
+
+  <div class="card reveal t-wrap" style="margin-top:14px">
+    <table class="t cmp">
+      <thead><tr><th></th><th><t-es>Pruebas</t-es><t-en>Tests</t-en></th><th>SAST</th><th><t-es>Revisión</t-es><t-en>Review</t-en></th></tr></thead>
+      <tbody>
+        <tr><th><t-es>Detecta mejor</t-es><t-en>Best at</t-en></th><td><t-es>Errores de comportamiento</t-es><t-en>Behavioural errors</t-en></td><td><t-es>Patrones peligrosos conocidos</t-es><t-en>Known dangerous patterns</t-en></td><td><t-es>Diseño, contexto, riesgos imprevistos</t-es><t-en>Design, context, unforeseen risks</t-en></td></tr>
+        <tr><th><t-es>Coste</t-es><t-en>Cost</t-en></th><td><t-es>Bajo, una vez escritas</t-es><t-en>Low, once written</t-en></td><td><t-es>Muy bajo, automático</t-es><t-en>Very low, automatic</t-en></td><td><t-es>Alto (tiempo de experto)</t-es><t-en>High (expert time)</t-en></td></tr>
+        <tr><th><t-es>Punto ciego</t-es><t-en>Blind spot</t-en></th><td><t-es>Solo prueba lo previsto</t-es><t-en>Only tests what was foreseen</t-en></td><td><t-es>Falsos positivos y negativos; sin contexto</t-es><t-en>False positives and negatives; no context</t-en></td><td><t-es>Lenta; depende de quién revisa</t-es><t-en>Slow; depends on the reviewer</t-en></td></tr>
+        <tr><th><t-es>Papel de la IA</t-es><t-en>Role of AI</t-en></th><td><t-es>Proponer casos de prueba</t-es><t-en>Suggest test cases</t-en></td><td><t-es>Explicar avisos, sugerir parches</t-es><t-en>Explain warnings, suggest fixes</t-en></td><td><t-es>Asistir; decide una persona</t-es><t-en>Assist; a person decides</t-en></td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h3><t-es>En una organización: un pipeline, no un control</t-es><t-en>In an organisation: a pipeline, not one check</t-en></h3>
+  <ol class="pipe" aria-label="Pipeline">
+    <li><t-es>Especificar</t-es><t-en>Specify</t-en></li><li><t-es>Generar</t-es><t-en>Generate</t-en></li><li><t-es>Probar</t-es><t-en>Test</t-en></li><li><t-es>Analizar</t-es><t-en>Analyse</t-en></li><li><t-es>Revisar</t-es><t-en>Review</t-en></li><li><t-es>Desplegar</t-es><t-en>Deploy</t-en></li><li><t-es>Monitorizar</t-es><t-en>Monitor</t-en></li>
+  </ol>
+  <div class="g3 stagger">
+    <div class="card mini"><h4>SCA</h4><p><t-es>Analiza las dependencias: vulnerabilidades conocidas, paquetes <b>alucinados</b> o con nombre falso (typosquatting).</t-es><t-en>Checks dependencies: known vulnerabilities, <b>hallucinated</b> packages or fake look-alike names (typosquatting).</t-en></p></div>
+    <div class="card mini"><h4><t-es>Secretos, licencias, SBOM</t-es><t-en>Secrets, licences, SBOM</t-en></h4><p><t-es>Bloquear claves antes del commit, revisar licencias y atribución, e inventariar componentes (SBOM).</t-es><t-en>Block keys before committing, check licences and attribution, and inventory components (SBOM).</t-en></p></div>
+    <div class="card mini"><h4>Prompt injection</h4><p><t-es>Comentarios, issues o documentación externa que el asistente podría tomar como instrucciones. Más: puertas en CI/CD, logs y rollback.</t-es><t-en>Comments, issues or external docs the assistant might take as instructions. Plus: CI/CD gates, logs and rollback.</t-en></p></div>
+  </div>
+  <div class="key reveal"><p><t-es><b>Aclaración del profesor:</b> benchmarks, pruebas funcionales y análisis de seguridad aportan <b>evidencias complementarias</b>, pero <b>no garantizan la ausencia de errores o vulnerabilidades</b>. Cada capa cubre puntos ciegos de las otras.</t-es><t-en><b>The professor's clarification:</b> benchmarks, functional tests and security analysis provide <b>complementary evidence</b>, but <b>don't guarantee the absence of bugs or vulnerabilities</b>. Each layer covers the others' blind spots.</t-en></p></div>
+  <div class="warn reveal"><p><t-es><b>Ojo:</b> si la IA genera el código <i>y</i> sus pruebas, puede repetir el mismo sesgo en ambos. Y un asistente que se «autovalida» (ejecuta tests, pasa analizadores) mejora el resultado, pero sus pruebas también pueden ser incompletas.</t-es><t-en><b>Careful:</b> if the AI writes the code <i>and</i> its tests, it can repeat the same bias in both. And an assistant that “self-validates” (runs tests, runs analysers) improves the result, but its tests can be incomplete too.</t-en></p></div>
+</section>
+
+<!-- ============ 06 ADOPTAR ============ -->
+<section class="sec" id="adoptar">
+  <header class="sec-h"><span class="sec-n">06</span><div><h2><t-es>¿Incorporarlo en una organización?</t-es><t-en>Bringing it into an organisation?</t-en></h2><div class="tags"><a class="tag" href="#guia">P6</a></div></div></header>
+
+  <div class="g2">
+    <div class="card reveal">
+      <h4><t-es>Ventajas</t-es><t-en>Advantages</t-en></h4>
+      <ul class="ticks ok">
+        <li><t-es>Acelera el desarrollo y los primeros borradores.</t-es><t-en>Speeds up development and first drafts.</t-en></li>
+        <li><t-es>Un buen prompt reduce ambigüedades y evita errores básicos desde el inicio.</t-es><t-en>A good prompt reduces ambiguity and avoids basic mistakes from the start.</t-en></li>
+        <li><t-es>Apoya la verificación: propone pruebas maliciosas, explica avisos, sugiere parches.</t-es><t-en>Supports verification: suggests malicious tests, explains warnings, proposes fixes.</t-en></li>
+      </ul>
+    </div>
+    <div class="card reveal">
+      <h4><t-es>Riesgos</t-es><t-en>Risks</t-en></h4>
+      <ul class="ticks x">
+        <li><t-es><b>Código vulnerable que parece correcto:</b> en un estudio, ≈ 4 de cada 10 programas de Copilot eran vulnerables (escenarios diseñados para provocar fallos, modelo de 2021: no extrapolar).</t-es><t-en><b>Vulnerable code that looks right:</b> in one study, ≈ 4 in 10 Copilot programs were vulnerable (scenarios designed to provoke flaws, a 2021 model: don't extrapolate).</t-en></li>
+        <li><t-es><b>Exceso de confianza:</b> con asistente se escribió código menos seguro… y se confiaba más en él. Quien desconfiaba y refinaba sus prompts lo hizo mejor.</t-es><t-en><b>Overconfidence</b> <i class="esx">exceso de confianza</i>: with an assistant, people wrote less secure code… and trusted it more. Those who distrusted it and refined their prompts did better.</t-en></li>
+        <li><t-es>Brechas de datos, deuda técnica, revisiones superficiales, licencias y fuga de código propietario al pegarlo en asistentes externos.</t-es><t-en>Data breaches, technical debt, shallow reviews, licences, and proprietary code leaking when pasted into external assistants.</t-en></li>
+      </ul>
+    </div>
+  </div>
+
+  <h3><t-es>¿Quién responde si falla?</t-es><t-en>Who is liable if it fails?</t-en></h3>
+  <div class="who stagger">
+    <div class="who-ai"><span>🤖</span><b><t-es>La IA</t-es><t-en>The AI</t-en></b><small><t-es>sin personalidad jurídica: no puede ser demandada ni sancionada</t-es><t-en>no legal personality: it can't be sued or fined</t-en></small></div>
+    <div class="who-list">
+      <span><t-es><b>Organización usuaria</b> · responsable del despliegue y del tratamiento</t-es><t-en><b>User organisation</b> · deployer and data controller</t-en></span>
+      <span><t-es><b>Equipo y revisor</b> · diligencia, pruebas, firma de aceptación</t-es><t-en><b>Team and reviewer</b> · due diligence, tests, sign-off</t-en></span>
+      <span><t-es><b>Dirección / CTO</b> · políticas, formación, auditoría</t-es><t-en><b>Management / CTO</b> · policies, training, auditing</t-en></span>
+      <span><t-es><b>Proveedor</b> del asistente · y fabricante, si se comercializa</t-es><t-en>Assistant <b>provider</b> · and manufacturer, if it's sold</t-en></span>
+    </div>
+  </div>
+  <div class="card reveal t-wrap" style="margin-top:14px">
+    <table class="t law">
+      <tbody>
+        <tr><th>AI Act</th><td><t-es>Régimen de cumplimiento y sanciones (no de indemnizaciones): alfabetización en IA, definir el rol, obligaciones extra en alto riesgo.</t-es><t-en>A compliance and penalties regime (not compensation): AI literacy, defining your role, extra duties for high risk.</t-en></td></tr>
+        <tr><th><t-es>RGPD</t-es><t-en>GDPR</t-en></th><td><t-es>Datos personales en el código, los prompts, los logs y los tests. Seguridad técnica; brecha → notificar a la autoridad (72 h); evaluación de impacto si hay alto riesgo.</t-es><t-en>Personal data in the code, prompts, logs and tests. Technical security; breach → notify the authority (72 h); impact assessment if high risk.</t-en></td></tr>
+        <tr><th><t-es>Responsabilidad civil</t-es><t-en>Civil liability</t-en></th><td><t-es>La empresa responde por negligencia y por sus empleados. El software comercializado cuenta como producto (defectuoso).</t-es><t-en>The company is liable for negligence and for its employees. Software that is sold counts as a (defective) product.</t-en></td></tr>
+        <tr><th><t-es>Ciberseguridad</t-es><t-en>Cybersecurity</t-en></th><td><t-es>NIS2 (cadena de suministro) y CRA (notificar vulnerabilidades, seguridad por diseño en productos).</t-es><t-en>NIS2 (supply chain) and CRA (report vulnerabilities, security by design in products).</t-en></td></tr>
+        <tr><th><t-es>Propiedad intelectual</t-es><t-en>Intellectual property</t-en></th><td><t-es>Se exige autoría humana; revisar licencias open source (copyleft, atribución); no pegar código propietario sin confidencialidad.</t-es><t-en>Human authorship is required; check open-source licences (copyleft, attribution); don't paste proprietary code without confidentiality.</t-en></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted"><t-es>No hace falta memorizar artículos ni fechas: basta saber qué cubre cada norma.</t-es><t-en>No need to memorise articles or dates: just know what each law covers.</t-en></p>
+
+  <h3><t-es>Criterios de aceptación: verificación proporcional al riesgo</t-es><t-en>Acceptance criteria: verification in proportion to risk</t-en></h3>
+  <div class="card acc" id="acc">
+    <div class="seg acc-lv" id="acc-lv">
+      <button class="btn sm" data-l="1"><t-es>Nivel 1 · bajo</t-es><t-en>Level 1 · low</t-en></button>
+      <button class="btn sm on" data-l="2"><t-es>Nivel 2 · medio</t-es><t-en>Level 2 · medium</t-en></button>
+      <button class="btn sm" data-l="3"><t-es>Nivel 3 · alto</t-es><t-en>Level 3 · high</t-en></button>
+    </div>
+    <p class="acc-desc small" id="acc-desc"></p>
+    <div class="acc-list" id="acc-list"></div>
+    <div class="acc-out" id="acc-out" aria-live="polite"></div>
+  </div>
+  <div class="key reveal"><p><t-es><b>La IA como apoyo, nunca como juez:</b> puede proponer pruebas o explicar un aviso, pero una persona decide si los riesgos están cubiertos y si el código se acepta. La responsabilidad técnica y legal es humana.</t-es><t-en><b>AI as a helper, never the judge:</b> it can suggest tests or explain a warning, but a person decides whether the risks are covered and the code is accepted. Technical and legal responsibility is human.</t-en></p></div>
+</section>
+
+<!-- ============ 07 TRAMPAS ============ -->
+<section class="sec" id="trampas">
+  <header class="sec-h"><span class="sec-n">07</span><div><h2><t-es>Trampas típicas</t-es><t-en>Common pitfalls</t-en></h2><div class="tags"><span class="tag"><t-es>toca para girar</t-es><t-en>tap to flip</t-en></span></div></div></header>
+  <div class="flips">
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Un prompt largo y detallado es few-shot.»</t-es><t-en>“A long, detailed prompt is few-shot.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Few-shot = <b>con ejemplos resueltos</b>. Sin ejemplos, sigue siendo zero-shot, por largo que sea.</t-es><t-en>Few-shot = <b>with solved examples</b>. Without examples it's still zero-shot, however long.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Un prompt más largo da mejor código.»</t-es><t-en>“A longer prompt gives better code.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Importan la <b>relevancia y la claridad</b>. Reglas redundantes o contradictorias meten ruido y coste.</t-es><t-en><b>Relevance and clarity</b> matter. Redundant or contradictory rules add noise and cost.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«A temperatura 0 el código es correcto.»</t-es><t-en>“At temperature 0 the code is correct.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Es <b>más predecible</b>, no más correcto: siempre lo más probable, aunque sea vulnerable.</t-es><t-en>It's <b>more predictable</b>, not more correct: always the most likely option, even if it's vulnerable.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«42 de CodeBLEU = 42 % del código correcto.»</t-es><t-en>“A CodeBLEU of 42 = 42% of the code is correct.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Mide <b>similitud</b> con una referencia; no ejecuta el código.</t-es><t-en>It measures <b>similarity</b> to a reference; it doesn't run the code.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«pass@5 alto: mi primera sugerencia será buena.»</t-es><t-en>“High pass@5: my first suggestion will be good.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Para la primera sugerencia mira <b>pass@1</b>.</t-es><t-en>For the first suggestion, look at <b>pass@1</b>.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Si pasa las pruebas, es seguro.»</t-es><t-en>“If it passes the tests, it's secure.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Las pruebas solo encuentran <b>lo que alguien previó</b>. Correcto ≠ seguro.</t-es><t-en>Tests only find <b>what someone foresaw</b>. Correct ≠ secure.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Few-shot reentrena el modelo con los ejemplos.»</t-es><t-en>“Few-shot retrains the model on the examples.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es><b>Aprendizaje en contexto:</b> imita el patrón sin cambiar sus parámetros.</t-es><t-en><b>In-context learning:</b> it imitates the pattern without changing its parameters.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Lo escribió la IA: responde el proveedor.»</t-es><t-en>“The AI wrote it, so the provider is liable.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>La IA no tiene personalidad jurídica; la <b>organización</b> que integra el código conserva sus obligaciones.</t-es><t-en>AI has no legal personality; the <b>organisation</b> that integrates the code keeps its obligations.</t-en></p></div></div></button>
+  </div>
+</section>
+
+<!-- ============ 08 QUIZ ============ -->
+<section class="sec" id="quiz">
+  <header class="sec-h"><span class="sec-n">08</span><div><h2><t-es>Ponte a prueba</t-es><t-en>Test yourself</t-en></h2><div class="tags"><span class="tag"><t-es>las opciones se barajan cada vez</t-es><t-en>options are shuffled each time</t-en></span></div></div></header>
+  <div id="quiz-host"></div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <t-es>Basado en la wiki del seminario 03 y las preguntas guía del profesorado. No hace falta memorizar cifras de estudios, nombres de benchmarks, versiones de herramientas ni artículos legales: sí el sentido de cada técnica, sus límites y cálculos sencillos como pass@k.</t-es><t-en>Based on the seminar 03 wiki and the teaching staff's guiding questions. You don't need to memorise study figures, benchmark names, tool versions or legal articles, but you do need what each technique means, its limits and simple calculations such as pass@k.</t-en>
+</footer>
+
+<script src="assets/site.js?v=6"></script>
+<script src="assets/s3.js?v=6"></script>
+</body>
+</html>
