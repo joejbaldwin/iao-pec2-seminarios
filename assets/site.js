@@ -10,7 +10,7 @@
     { id: "s4", t: "Actividades (HAR) y emociones", en: "Activities (HAR) and emotions" },
     { id: "s5", t: "Modelos multimodales y generativos", en: "Multimodal and generative models" },
     { id: "s6", t: "IA explicable y auditoría", en: "Explainable AI and auditing", ready: true },
-    { id: "s7", t: "Sistemas RAG", en: "RAG systems" },
+    { id: "s7", t: "Sistemas RAG", en: "RAG systems", ready: true },
     { id: "s8", t: "Aprendizaje federado y privacidad", en: "Federated learning and privacy", ready: true }
   ];
   window.SEMINARS = SEMINARS;

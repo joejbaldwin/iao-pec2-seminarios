@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S7 · Sistemas RAG</title>
+<meta name="description" content="PEC 2 · Seminario 07: generación aumentada por recuperación (RAG). Fragmentación e indexación, BM25 y embeddings, búsqueda híbrida (RRF) y reranking, errores de generación, métricas (Recall@k, MRR, nDCG, fidelidad, abstención), LLM como juez y uso en organizaciones. Resumen visual con test.">
+<script>try{var d=document.documentElement,t=localStorage.getItem("pec2-theme"),l=localStorage.getItem("pec2-lang");if(t)d.setAttribute("data-theme",JSON.parse(t));if(l&&JSON.parse(l)==="en"){d.setAttribute("data-lang","en");d.lang="en"}}catch(e){}document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="assets/site.css?v=7">
+<link rel="stylesheet" href="assets/s7.css?v=7">
+</head>
+<body data-sem="s7" data-title-en="S7 · RAG systems">
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html">PEC 2 · <span><t-es>Seminarios</t-es><t-en>Seminars</t-en></span></a>
+    <nav class="tabs" id="tabs" aria-label="Seminarios" data-aria-en="Seminars"></nav>
+    <div class="top-act">
+      <a class="btn sm" href="https://joejbaldwin.github.io/iao-pec2-quiz/" target="_blank" rel="noopener"><t-es>Test <span class="xs-hide">PEC 2 </span>↗</t-es><t-en><span class="xs-hide">PEC 2 </span>Quiz ↗</t-en></a>
+      <button class="btn sm lang" id="lang" aria-label="Idioma / Language"><b class="lg-es">ES</b><b class="lg-en">EN</b></button>
+      <button class="btn sm" id="theme" aria-label="Cambiar tema claro u oscuro" data-aria-en="Toggle light or dark theme">◐</button>
+    </div>
+  </div>
+  <div class="prog"><i id="prog"></i></div>
+</header>
+
+<main>
+
+<!-- ============ PORTADA ============ -->
+<section class="hero">
+  <div class="eyebrow"><t-es>Seminario 07 · PEC 2</t-es><t-en>Seminar 07 · PEC 2</t-en></div>
+  <h1><t-es>RAG: buscar antes de responder</t-es><t-en>RAG: search before answering</t-en></h1>
+  <p class="lead"><t-es>La idea en una frase: RAG busca en tus documentos los fragmentos relevantes y se los da al modelo antes de responder. La búsqueda <b>fija el techo</b> de la respuesta, pero no la garantiza: hay que evaluar recuperación, corrección, fidelidad y abstención.</t-es><t-en>The idea in one sentence: RAG searches your documents for the relevant passages and hands them to the model before it answers. Retrieval <b>sets the ceiling</b> on the answer but doesn't guarantee it: you have to evaluate retrieval, correctness, faithfulness and abstention.</t-en></p>
+  <t-en><p class="muted" style="font-size:14px;margin:-4px 0 14px">The PEC is in Spanish, so key exam terms stay in Spanish in grey, e.g. chunking <i class="esx">fragmentación</i>.</p></t-en>
+  <div class="chips"><span class="chip">≈ 8 min</span><span class="chip"><t-es>6 preguntas guía</t-es><t-en>6 guiding questions</t-en></span><span class="chip"><t-es>20 preguntas tipo test</t-es><t-en>20 multiple-choice questions</t-en></span></div>
+  <nav class="toc" aria-label="Secciones" data-aria-en="Sections">
+    <a href="#que"><span>01</span><t-es>Qué es RAG</t-es><t-en>What RAG is</t-en></a>
+    <a href="#preparar"><span>02</span><t-es>Preparar documentos</t-es><t-en>Preparing documents</t-en></a>
+    <a href="#buscar"><span>03</span><t-es>Buscar</t-es><t-en>Searching</t-en></a>
+    <a href="#generar"><span>04</span><t-es>Del contexto a la respuesta</t-es><t-en>From context to answer</t-en></a>
+    <a href="#evaluar"><span>05</span><t-es>Evaluar</t-es><t-en>Evaluating</t-en></a>
+    <a href="#organizacion"><span>06</span><t-es>En una organización</t-es><t-en>In an organisation</t-en></a>
+    <a href="#trampas"><span>07</span><t-es>Trampas</t-es><t-en>Pitfalls</t-en></a>
+    <a href="#quiz"><span>08</span><t-es>Test</t-es><t-en>Quiz</t-en></a>
+  </nav>
+</section>
+
+<div class="g2" style="margin-top:22px">
+  <div class="card reveal essentials">
+    <h4><t-es>Lo esencial en 30 segundos</t-es><t-en>The essentials in 30 seconds</t-en></h4>
+    <ol class="ess">
+      <li><t-es><b>Un LLM solo sabe lo que vio al entrenarse</b> y puede inventar. RAG le pasa los fragmentos relevantes como contexto; el modelo <b>no se reentrena</b>.</t-es><t-en><b>An LLM only knows what it saw in training</b> and can make things up. RAG passes it the relevant passages as context; the model is <b>not retrained</b>.</t-en></li>
+      <li><t-es><b>Preparar:</b> limpiar → fragmentar (chunking) → indexar (índice invertido + un vector por fragmento). Cómo se fragmenta decide qué se puede encontrar.</t-es><t-en><b>Prepare:</b> clean → chunk → index (inverted index + one vector per chunk). How you chunk decides what can be found.</t-en></li>
+      <li><t-es><b>Léxica (BM25)</b> compara palabras: rápida y exacta, falla con paráfrasis. <b>Semántica (embeddings)</b> compara significados. Híbrida (RRF) y reranking combinan o reordenan, <b>sin garantía de mejora</b>.</t-es><t-en><b>Lexical (BM25)</b> compares words: fast and exact, fails on paraphrases. <b>Semantic (embeddings)</b> compares meanings. Hybrid (RRF) and reranking combine or reorder, <b>with no guaranteed gain</b>.</t-en></li>
+      <li><t-es><b>Recuperar es necesario, no suficiente:</b> si el fragmento no llega, no hay acierto; si llega, el modelo aún puede abstenerse, alucinar o quedarse corto.</t-es><t-en><b>Retrieval is necessary, not sufficient:</b> if the passage doesn't arrive, there's no right answer; if it does, the model can still abstain, hallucinate or fall short.</t-en></li>
+      <li><t-es><b>Evaluar por capas:</b> recuperación (Recall@k, MRR, nDCG), corrección, fidelidad y abstención. Un LLM juez ahorra trabajo, pero hay que validarlo a mano.</t-es><t-en><b>Evaluate in layers:</b> retrieval (Recall@k, MRR, nDCG), correctness, faithfulness and abstention. An LLM judge saves work, but must be validated by hand.</t-en></li>
+    </ol>
+  </div>
+  <div class="card reveal" id="guia">
+    <h4><t-es>Preguntas guía del profesor</t-es><t-en>The professor's guiding questions</t-en></h4>
+    <ol class="guide">
+      <li><span class="tag">P1</span> <t-es>¿Qué problemas resuelve RAG? Cómo funciona y sus componentes.</t-es><t-en>What problems does RAG solve? How it works and its components.</t-en> <a href="#que">01</a></li>
+      <li><span class="tag">P2</span> <t-es>Preparar los documentos: fragmentación, representación e indexación.</t-es><t-en>Preparing documents: chunking, representation and indexing.</t-en> <a href="#preparar">02</a></li>
+      <li><span class="tag">P3</span> <t-es>Búsqueda léxica frente a semántica; recuperación híbrida y reranking.</t-es><t-en>Lexical vs semantic search; hybrid retrieval and reranking.</t-en> <a href="#buscar">03</a></li>
+      <li><span class="tag">P4</span> <t-es>Cómo influye lo recuperado en la respuesta; errores de recuperación y generación.</t-es><t-en>How retrieved information shapes the answer; retrieval and generation errors.</t-en> <a href="#generar">04</a></li>
+      <li><span class="tag">P5</span> <t-es>Evaluar calidad y fiabilidad: métricas, métodos y sus límites.</t-es><t-en>Evaluating quality and reliability: metrics, methods and their limits.</t-en> <a href="#evaluar">05</a></li>
+      <li><span class="tag">P6</span> <t-es>Antes de implantarlo: aplicaciones, ventajas, limitaciones, costes y supervisión.</t-es><t-en>Before deploying it: applications, advantages, limitations, costs and oversight.</t-en> <a href="#organizacion">06</a></li>
+    </ol>
+  </div>
+</div>
+
+<!-- ============ 01 QUÉ ES RAG ============ -->
+<section class="sec" id="que">
+  <header class="sec-h"><span class="sec-n">01</span><div><h2><t-es>¿Qué resuelve RAG y cómo funciona?</t-es><t-en>What does RAG solve and how does it work?</t-en></h2><div class="tags"><a class="tag" href="#guia">P1</a></div></div></header>
+
+  <p><t-es>Un LLM redacta con fluidez, pero solo sabe lo que vio al entrenarse: no conoce la normativa interna de una organización (que además cambia) y, si se le pregunta, puede responder <b>con seguridad algo inexacto o inventado</b>. <b>RAG</b> (<i>Retrieval-Augmented Generation</i>, generación aumentada por recuperación) le añade una memoria consultable en dos fases: primero <b>recupera</b>, después <b>genera</b>.</t-es><t-en>An LLM writes fluently, but only knows what it saw in training: it doesn't know an organisation's internal rules (which also change) and, if asked, may answer <b>confidently with something inaccurate or made up</b>. <b>RAG</b> (Retrieval-Augmented Generation <i class="esx">generación aumentada por recuperación</i>) adds a searchable memory in two phases: first it <b>retrieves</b>, then it <b>generates</b>.</t-en></p>
+
+  <div class="flow card reveal" aria-label="Esquema de un sistema RAG" data-aria-en="Diagram of a RAG system">
+    <div class="lane"><small class="lane-t"><t-es>Preparación · una vez</t-es><t-en>Preparation · once</t-en></small>
+      <ol class="steps"><li><t-es>Documentos</t-es><t-en>Documents</t-en></li><li><t-es>Limpiar</t-es><t-en>Clean</t-en></li><li><t-es>Fragmentar</t-es><t-en>Chunk</t-en></li><li><t-es>Indexar</t-es><t-en>Index</t-en></li></ol></div>
+    <div class="lane"><small class="lane-t"><t-es>Cada pregunta</t-es><t-en>Each question</t-en></small>
+      <ol class="steps run"><li class="r"><t-es>Pregunta</t-es><t-en>Question</t-en></li><li class="r"><t-es>Buscar los k más relevantes</t-es><t-en>Fetch the top k</t-en></li><li class="g"><t-es>Prompt: instrucciones + fragmentos + pregunta</t-es><t-en>Prompt: instructions + passages + question</t-en></li><li class="g"><t-es>El LLM genera</t-es><t-en>The LLM generates</t-en></li><li class="g"><t-es>Respuesta con cita</t-es><t-en>Answer with citation</t-en></li></ol></div>
+    <div class="legend"><span><i class="sw" style="background:var(--accent)"></i><t-es>1 · recuperar (índice + recuperador)</t-es><t-en>1 · retrieve (index + retriever)</t-en></span><span><i class="sw" style="background:var(--up)"></i><t-es>2 · generar (LLM)</t-es><t-en>2 · generate (LLM)</t-en></span></div>
+  </div>
+
+  <h3><t-es>Pruébalo: la misma pregunta, con y sin RAG</t-es><t-en>Try it: the same question, with and without RAG</t-en></h3>
+  <div class="card rag norag" id="rag">
+    <div class="seg" id="rag-seg"><button class="btn sm on" data-r="0"><t-es>Sin RAG</t-es><t-en>Without RAG</t-en></button><button class="btn sm" data-r="1"><t-es>Con RAG</t-es><t-en>With RAG</t-en></button></div>
+    <div class="pp">
+      <div class="pp-b pp-i"><small><t-es>Instrucciones</t-es><t-en>Instructions</t-en></small><t-es>Eres un asistente sobre la Ley 39/2015. Responde <b>solo</b> con los artículos proporcionados, indica artículo y apartado y, si no está, responde «No consta en los artículos proporcionados».</t-es><t-en>You are an assistant on Law 39/2015. Answer <b>only</b> from the articles provided, cite article and section and, if it isn't there, reply “Not stated in the articles provided”.</t-en></div>
+      <div class="pp-b pp-c"><small><t-es>Contexto · 5 fragmentos recuperados</t-es><t-en>Context · 5 retrieved passages</t-en></small><span class="pp-off"><t-es>(sin bloque de artículos)</t-es><t-en>(no articles block)</t-en></span><span class="pp-on"><t-es>[1] Art. 21. Obligación de resolver. […] 3. Cuando las normas reguladoras de los procedimientos no fijen el plazo máximo, éste será de <b>tres meses</b>. […]<br>[2] Art. 23. Ampliación del plazo máximo para resolver y notificar. […]<br>[3–5] …</t-es><t-en>[1] Art. 21. Duty to decide. […] 3. Where the governing rules set no maximum time limit, it shall be <b>three months</b>. […]<br>[2] Art. 23. Extending the maximum time limit to decide and notify. […]<br>[3–5] …</t-en></span></div>
+      <div class="pp-b pp-q"><small><t-es>Pregunta</t-es><t-en>Question</t-en></small><t-es>¿Cuál es el plazo máximo para resolver y notificar cuando las normas no fijan plazo máximo?</t-es><t-en>What is the maximum time limit to decide and notify when the rules set none?</t-en></div>
+    </div>
+    <div class="rag-a">
+      <p class="rag-a0"><span class="lbl"><t-es>Respuesta</t-es><t-en>Answer</t-en></span><q><t-es>Un mes (art. 14.2).</t-es><t-en>One month (art. 14.2).</t-en></q> <span class="pill no"><t-es>Incorrecta: inventa la cifra y el artículo</t-es><t-en>Wrong: invents the figure and the article</t-en></span></p>
+      <p class="rag-a1"><span class="lbl"><t-es>Respuesta</t-es><t-en>Answer</t-en></span><q><t-es>Tres meses (art. 21.3).</t-es><t-en>Three months (art. 21.3).</t-en></q> <span class="pill ok"><t-es>Correcta y con cita comprobable</t-es><t-en>Right, with a checkable citation</t-en></span></p>
+    </div>
+    <p class="muted small" style="margin:0"><t-es>Mismo modelo y mismas instrucciones: solo cambia el bloque de artículos. Ejemplo real del caso (pregunta q05).</t-es><t-en>Same model, same instructions: only the articles block changes. A real example from the case study (question q05).</t-en></p>
+  </div>
+  <p class="small muted"><t-es>Se distinguen tres paradigmas: Naive, Advanced y Modular RAG. El sistema del seminario es <b>Advanced</b>: búsqueda híbrida (palabras clave + significado) seguida de reordenamiento (reranking).</t-es><t-en>Three paradigms are distinguished: Naive, Advanced and Modular RAG. The seminar's system is <b>Advanced</b>: hybrid search (keywords + meaning) followed by reranking <i class="esx">reordenamiento</i>.</t-en></p>
+
+  <div class="card reveal case">
+    <h4><t-es>El caso del seminario: un asistente sobre la Ley 39/2015</t-es><t-en>The seminar's case: an assistant on Law 39/2015</t-en></h4>
+    <p class="small"><t-es>La ley de procedimiento administrativo común: normativa real, dividida en artículos (se sabe dónde está cada respuesta), con plazos concretos y pública. <b>133 fragmentos</b> (uno por artículo) y <b>52 preguntas</b>, cada una con su artículo relevante anotado:</t-es><t-en>The common administrative procedure law: real rules, split into articles (you know where each answer lives), with concrete time limits, and public. <b>133 chunks</b> (one per article) and <b>52 questions</b>, each with its relevant article annotated:</t-en></p>
+    <div class="d52" id="d52" aria-hidden="true"></div>
+    <div class="legend"><span><i class="sw lx"></i><t-es><b>28 léxicas</b>: reutilizan palabras del artículo</t-es><t-en><b>28 lexical</b>: reuse the article's words</t-en></span><span><i class="sw pa"></i><t-es><b>24 paráfrasis</b>: lo dicen con otras palabras</t-es><t-en><b>24 paraphrases</b>: say it in other words</t-en></span></div>
+    <p class="small muted" style="margin-top:8px"><t-es>Los resultados valen para este corpus y esta anotación: no se pueden generalizar sin más.</t-es><t-en>The results hold for this corpus and these annotations: they can't simply be generalised.</t-en></p>
+  </div>
+  <div class="key reveal"><p><t-es><b>Para el examen:</b> en RAG el modelo <b>no se modifica</b>, solo cambia su entrada. Y solo puede apoyarse en lo que recibe: si ningún fragmento contiene la respuesta, lo deseable es que <b>se abstenga</b>; si no, se equivoca o inventa.</t-es><t-en><b>For the exam:</b> in RAG the model <b>isn't changed</b>, only its input is. And it can only rely on what it receives: if no passage contains the answer, it should <b>abstain</b>; otherwise it gets it wrong or makes it up.</t-en></p></div>
+</section>
+
+<!-- ============ 02 PREPARAR ============ -->
+<section class="sec" id="preparar">
+  <header class="sec-h"><span class="sec-n">02</span><div><h2><t-es>Preparar los documentos</t-es><t-en>Preparing the documents</t-en></h2><div class="tags"><a class="tag" href="#guia">P2</a></div></div></header>
+
+  <p><t-es>Antes de buscar hay que preparar la colección. Cada decisión cambia <b>lo que la búsqueda puede encontrar</b>.</t-es><t-en>Before searching, the collection has to be prepared. Every decision changes <b>what the search can find</b>.</t-en></p>
+  <div class="g3 stagger prep3">
+    <div class="card mini"><span class="pn">1</span><h4><t-es>Ingesta y limpieza</t-es><t-en>Ingestion and cleaning</t-en></h4><p><t-es>A texto plano; fuera lo que no es contenido (cabeceras, pies, menús, notas). La estructura (título, nº de artículo) se conserva como <b>metadatos</b>.</t-es><t-en>Convert to plain text; drop what isn't content (headers, footers, menus, notes). The structure (title, article number) is kept as <b>metadata</b>.</t-en></p></div>
+    <div class="card mini"><span class="pn">2</span><h4><t-es>Fragmentación (chunking)</t-es><t-en>Chunking</t-en></h4><p><t-es>Dividir en fragmentos. Un solo vector o puntuación por documento largo <b>diluye</b> la parte relevante.</t-es><t-en>Split into chunks. A single vector or score per long document <b>dilutes</b> the relevant part.</t-en></p></div>
+    <div class="card mini"><span class="pn">3</span><h4><t-es>Indexación</t-es><t-en>Indexing</t-en></h4><p><t-es>Cada fragmento: texto + metadatos + <b>dos índices</b>: un índice invertido (búsqueda léxica) y un vector o <i>embedding</i> (búsqueda semántica).</t-es><t-en>Each chunk: text + metadata + <b>two indexes</b>: an inverted index (lexical search) and a vector or embedding (semantic search).</t-en></p></div>
+  </div>
+
+  <h3><t-es>Pruébalo: dónde cortar</t-es><t-en>Try it: where to cut</t-en></h3>
+  <div class="card chunk" id="chunk">
+    <div class="ch-top">
+      <div class="seg" id="ch-mode"><button class="btn sm on" data-m="fix"><t-es>Longitud fija</t-es><t-en>Fixed length</t-en></button><button class="btn sm" data-m="str"><t-es>Por estructura (artículo)</t-es><t-en>By structure (article)</t-en></button></div>
+      <label class="ch-sz"><span><t-es>Tamaño</t-es><t-en>Size</t-en></span><input type="range" id="ch-size" min="8" max="60" value="25" aria-label="Tamaño del fragmento en palabras" data-aria-en="Chunk size in words"><b class="num" id="ch-sv"></b><small><t-es>palabras</t-es><t-en>words</t-en></small></label>
+      <button class="chk" id="ch-ov"><t-es>Solapamiento (40 %)</t-es><t-en>Overlap (40%)</t-en></button>
+    </div>
+    <p class="ch-q small"><t-es>Pregunta: <b>¿plazo máximo si la norma no lo fija?</b> La respuesta está <u>subrayada</u>.</t-es><t-en>Question: <b>maximum time limit if the rules set none?</b> The answer is <u>underlined</u>.</t-en></p>
+    <div class="ch-txt" id="ch-txt"></div>
+    <div class="ch-st" id="ch-st"></div>
+    <p class="ch-msg" id="ch-msg" aria-live="polite"></p>
+    <p class="muted small" style="margin:0"><t-es>Texto simplificado de tres artículos. Rayado = la palabra está en dos fragmentos.</t-es><t-en>Simplified text of three articles. Striped = the word is in two chunks.</t-en></p>
+  </div>
+
+  <div class="card reveal t-wrap" style="margin-top:14px">
+    <table class="t dec">
+      <thead><tr><th><t-es>Decisión</t-es><t-en>Decision</t-en></th><th><t-es>Compromiso</t-es><t-en>Trade-off</t-en></th></tr></thead>
+      <tbody>
+        <tr><th><t-es>Tamaño</t-es><t-en>Size</t-en></th><td><t-es><b>Corto:</b> más preciso, pero pierde contexto. <b>Largo:</b> conserva contexto, pero mezcla temas.</t-es><t-en><b>Short:</b> more precise, but loses context. <b>Long:</b> keeps context, but mixes topics.</t-en></td></tr>
+        <tr><th><t-es>Solapamiento</t-es><t-en>Overlap</t-en></th><td><t-es>Evita cortar una idea por la mitad, a costa de <b>duplicar texto</b> en el índice.</t-es><t-en>Avoids cutting an idea in half, at the cost of <b>duplicating text</b> in the index.</t-en></td></tr>
+        <tr><th><t-es>Criterio de corte</t-es><t-en>Where to cut</t-en></th><td><t-es><b>Longitud fija:</b> simple y uniforme, pero puede partir ideas. <b>Estructura:</b> respeta el sentido, con tamaños distintos; suele ser lo más adecuado en normativa.</t-es><t-en><b>Fixed length:</b> simple and uniform, but can split ideas. <b>Structure:</b> respects meaning, with uneven sizes; usually best for legal texts.</t-en></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="key reveal"><p><t-es><b>En el caso:</b> un fragmento por artículo (por estructura), con número y título como metadatos: 133 fragmentos de 16 a 777 palabras. Fragmentos más pequeños o más grandes no se probaron.</t-es><t-en><b>In the case:</b> one chunk per article (by structure), with number and title as metadata: 133 chunks of 16 to 777 words. Smaller or larger chunks weren't tested.</t-en></p></div>
+</section>
+
+<!-- ============ 03 BUSCAR ============ -->
+<section class="sec" id="buscar">
+  <header class="sec-h"><span class="sec-n">03</span><div><h2><t-es>Buscar: léxica, semántica, híbrida y reranking</t-es><t-en>Searching: lexical, semantic, hybrid and reranking</t-en></h2><div class="tags"><a class="tag" href="#guia">P3</a></div></div></header>
+
+  <h3 style="margin-top:0"><t-es>Léxica: BM25 compara palabras</t-es><t-en>Lexical: BM25 compares words</t-en></h3>
+  <p><t-es>BM25 puntúa cada fragmento según tres ideas sencillas:</t-es><t-en>BM25 scores each chunk using three simple ideas:</t-en></p>
+  <div class="g3 stagger">
+    <div class="card mini"><h4><t-es>① Repetir suma, cada vez menos</t-es><t-en>① Repeats add up, less each time</t-en></h4><p><t-es>Más apariciones → más relevante, con rendimientos decrecientes (<b>saturación</b>). Lo regula <b>k₁</b> (habitual 1,2–2).</t-es><t-en>More occurrences → more relevant, with diminishing returns (<b>saturation</b>). Controlled by <b>k₁</b> (usually 1.2–2).</t-en></p></div>
+    <div class="card mini"><h4><t-es>② Las palabras raras pesan más</t-es><t-en>② Rare words weigh more</t-en></h4><p><t-es>«desistimiento» dice mucho del fragmento; «el» o «de», nada. Lo mide el <b>IDF</b>.</t-es><t-en>“desistimiento” (withdrawal) says a lot about a chunk; “el” or “de” say nothing. Measured by the <b>IDF</b>.</t-en></p></div>
+    <div class="card mini"><h4><t-es>③ Los largos, algo penalizados</t-es><t-en>③ Long chunks, slightly penalised</t-en></h4><p><t-es>Contienen la palabra por casualidad más a menudo. Lo regula <b>b</b>: 0 = ignora la longitud; 1 = normaliza del todo (habitual 0,75).</t-es><t-en>They contain a word by chance more often. Controlled by <b>b</b>: 0 = ignore length; 1 = fully normalise (usually 0.75).</t-en></p></div>
+  </div>
+
+  <div class="card bm" id="bm" style="margin-top:14px">
+    <div class="formula bm-f"><span class="math"><span class="nw">score(D,Q) = Σ IDF(q) ·</span> <span class="nw">f·(k₁+1) / (f + k₁·(1 − b + b·|D|/avgdl))</span></span></div>
+    <p class="small muted" style="text-align:center;margin-top:-2px"><t-es>f = veces que aparece la palabra · |D| = longitud del fragmento · avgdl = longitud media. No hace falta memorizarla.</t-es><t-en>f = times the word appears · |D| = chunk length · avgdl = average length. No need to memorise it.</t-en></p>
+    <div class="bm-ctl">
+      <div class="seg" id="bm-q"><button class="btn sm on" data-q="0">«plazo recurso»</button><button class="btn sm" data-q="1">«plazo»</button><button class="btn sm" data-q="2">«tiempo para recurrir»</button></div>
+      <div class="bm-sl">
+        <label><span>k₁</span><input type="range" id="bm-k" min="0" max="3" step="0.1" value="1.2" aria-label="k1"><b class="num" id="bm-kv"></b></label>
+        <label><span>b</span><input type="range" id="bm-b" min="0" max="1" step="0.05" value="0.75" aria-label="b"><b class="num" id="bm-bv"></b></label>
+      </div>
+    </div>
+    <t-en><p class="small muted" style="margin:6px 0 0">The chunks stay in Spanish because BM25 matches exact words; translations in grey.</p></t-en>
+    <div class="bm-rows" id="bm-rows"></div>
+    <p class="bm-msg" id="bm-msg" aria-live="polite"></p>
+  </div>
+  <p class="small"><t-es><b>Ventajas:</b> rápido, sin entrenamiento, muy bueno cuando la consulta usa las mismas palabras (nº de artículo, plazo, cifra). <b>Límites:</b> compara palabras, no significados; ignora el orden; en español depende del preprocesado (tildes, palabras vacías, lematización).</t-es><t-en><b>Pros:</b> fast, no training, very good when the query uses the same words (article number, time limit, figure). <b>Limits:</b> compares words, not meanings; ignores word order; in Spanish it depends on preprocessing (accents, stop words, lemmatisation).</t-en></p>
+
+  <h3><t-es>Semántica: embeddings comparan significados</t-es><t-en>Semantic: embeddings compare meanings</t-en></h3>
+  <p><t-es>Un modelo convierte consulta y fragmentos en <b>vectores</b>: significados parecidos quedan cerca. La cercanía se mide con la <b>similitud coseno</b>, el ángulo entre vectores: 1 = misma dirección; cerca de 0 = sin relación.</t-es><t-en>A model turns the query and chunks into <b>vectors</b>: similar meanings end up close together. Closeness is measured with <b>cosine similarity</b> <i class="esx">similitud coseno</i>, the angle between vectors: 1 = same direction; near 0 = unrelated.</t-en></p>
+  <div class="card cos" id="cos">
+    <div class="cos-g">
+      <svg class="cos-svg" viewBox="0 0 300 230" role="img" aria-label="Vectores de la consulta y dos fragmentos" data-aria-en="Query vector and two chunk vectors">
+        <defs>
+          <marker id="ah-q" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-q"/></marker>
+          <marker id="ah-1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-1"/></marker>
+          <marker id="ah-2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-2"/></marker>
+        </defs>
+        <line class="ax" x1="10" y1="140" x2="290" y2="140"/><line class="ax" x1="110" y1="10" x2="110" y2="225"/>
+        <line id="cos-d1" class="v v1" marker-end="url(#ah-1)"/>
+        <line id="cos-d2" class="v v2" marker-end="url(#ah-2)"/>
+        <line id="cos-q" class="v vq" marker-end="url(#ah-q)"/>
+        <text id="cos-l1" class="lab l1"></text><text id="cos-l2" class="lab l2"></text>
+        <text id="cos-lq" class="lab lq l-es">consulta q</text><text id="cos-lqe" class="lab lq l-en">query q</text>
+        <circle cx="110" cy="140" r="3" class="o"/>
+      </svg>
+      <div class="cos-side">
+        <label class="cos-sl"><span><t-es>Gira la consulta</t-es><t-en>Rotate the query</t-en></span><input type="range" id="cos-a" min="-180" max="180" step="0.1" value="63.4" aria-label="Ángulo de la consulta" data-aria-en="Query angle"></label>
+        <div class="cos-v" id="cos-v"></div>
+        <p class="cos-msg" id="cos-msg" aria-live="polite"></p>
+        <p class="muted small" style="margin:0"><t-es>Ilustrativo en 2 dimensiones: q = (1, 2), d₁ = (2, 3), d₂ = (3, −1) al empezar. Los embeddings reales tienen cientos o miles.</t-es><t-en>Illustrative, in 2 dimensions: q = (1, 2), d₁ = (2, 3), d₂ = (3, −1) at the start. Real embeddings have hundreds or thousands.</t-en></p>
+      </div>
+    </div>
+  </div>
+  <div class="g2" style="margin-top:14px">
+    <div class="card reveal">
+      <h4><t-es>Bi-encoder: codifica por separado</t-es><t-en>Bi-encoder: encodes separately</t-en></h4>
+      <div class="enc" aria-hidden="true">
+        <div class="enc-r"><span class="nd"><t-es>Consulta</t-es><t-en>Query</t-en></span><i>→</i><span class="nd e"><t-es>Codificador</t-es><t-en>Encoder</t-en></span><i>→</i><span class="nd">q <small><t-es>al consultar</t-es><t-en>at query time</t-en></small></span></div>
+        <div class="enc-r"><span class="nd"><t-es>Fragmento</t-es><t-en>Chunk</t-en></span><i>→</i><span class="nd e"><t-es>Codificador</t-es><t-en>Encoder</t-en></span><i>→</i><span class="nd">d <small><t-es>precalculado</t-es><t-en>precomputed</t-en></small></span></div>
+        <div class="enc-o"><t-es>↘ coseno(q, d) ↙</t-es><t-en>↘ cosine(q, d) ↙</t-en></div>
+      </div>
+      <p class="small" style="margin-top:8px"><t-es>Los vectores de los fragmentos se calculan <b>una vez</b> y se indexan: comparar es rápido.</t-es><t-en>Chunk vectors are computed <b>once</b> and indexed: comparing is fast.</t-en></p>
+    </div>
+    <div class="card reveal">
+      <h4><t-es>Ventajas y límites</t-es><t-en>Pros and limits</t-en></h4>
+      <ul class="ticks ok"><li><t-es>Entiende sinónimos y paráfrasis.</t-es><t-en>Understands synonyms and paraphrases.</t-en></li><li><t-es>Funciona entre idiomas si el modelo es multilingüe.</t-es><t-en>Works across languages if the model is multilingual.</t-en></li></ul>
+      <ul class="ticks x"><li><t-es>Puede fallar con términos exactos o raros (nº de artículo, siglas).</t-es><t-en>Can fail on exact or rare terms (article numbers, acronyms).</t-en></li><li><t-es>Depende de sus datos de entrenamiento; hay que calcular y guardar todos los vectores.</t-es><t-en>Depends on its training data; every vector must be computed and stored.</t-en></li></ul>
+    </div>
+  </div>
+
+  <div class="card reveal t-wrap" style="margin-top:14px">
+    <table class="t cmp">
+      <thead><tr><th></th><th><t-es>BM25 (léxica)</t-es><t-en>BM25 (lexical)</t-en></th><th><t-es>Embeddings (semántica)</t-es><t-en>Embeddings (semantic)</t-en></th></tr></thead>
+      <tbody>
+        <tr><th><t-es>Compara</t-es><t-en>Compares</t-en></th><td><t-es>Palabras</t-es><t-en>Words</t-en></td><td><t-es>Significados</t-es><t-en>Meanings</t-en></td></tr>
+        <tr><th><t-es>Paráfrasis</t-es><t-en>Paraphrases</t-en></th><td><span class="pill no">No</span></td><td><span class="pill ok"><t-es>Sí</t-es><t-en>Yes</t-en></span></td></tr>
+        <tr><th><t-es>Términos exactos</t-es><t-en>Exact terms</t-en></th><td><span class="pill ok"><t-es>Muy bien</t-es><t-en>Very good</t-en></span></td><td><span class="pill wa"><t-es>Puede fallar</t-es><t-en>Can fail</t-en></span></td></tr>
+        <tr><th><t-es>Idiomas</t-es><t-en>Languages</t-en></th><td><t-es>Solo si consulta y texto comparten idioma</t-es><t-en>Only if query and text share a language</t-en></td><td><t-es>Sí, si el modelo es multilingüe</t-es><t-en>Yes, if the model is multilingual</t-en></td></tr>
+        <tr><th><t-es>Entrenamiento</t-es><t-en>Training</t-en></th><td><t-es>No necesita</t-es><t-en>None needed</t-en></td><td><t-es>Modelo preentrenado</t-es><t-en>Pretrained model</t-en></td></tr>
+        <tr><th><t-es>Índice y coste</t-es><t-en>Index and cost</t-en></th><td><t-es>Índice invertido · bajo</t-es><t-en>Inverted index · low</t-en></td><td><t-es>Un vector por fragmento · calcularlos y guardarlos</t-es><t-en>One vector per chunk · compute and store them</t-en></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="small muted"><t-es>En un benchmark con dominios muy distintos: BM25 es una <b>línea base robusta</b>; el reranking suele dar lo mejor a un coste alto; los densos son eficientes, pero a menudo rinden menos fuera de su dominio de entrenamiento.</t-es><t-en>In a benchmark across very different domains: BM25 is a <b>robust baseline</b>; reranking usually does best at a high cost; dense retrievers are efficient but often underperform outside their training domain.</t-en></p>
+
+  <h3><t-es>Combinar: híbrida (RRF) y reranking</t-es><t-en>Combining: hybrid (RRF) and reranking</t-en></h3>
+  <div class="g2">
+    <div class="card reveal">
+      <h4><t-es>Fusión RRF</t-es><t-en>RRF fusion</t-en></h4>
+      <p class="small"><t-es>Se lanzan BM25 y la densa y se fusionan las dos listas. Las puntuaciones no se pueden sumar (BM25 no tiene tope; el coseno va de 0 a 1), así que <b>RRF</b> usa solo la <b>posición</b>:</t-es><t-en>BM25 and dense search both run and their two lists are merged. Scores can't be added (BM25 has no ceiling; cosine runs 0 to 1), so <b>RRF</b> (Reciprocal Rank Fusion) uses only the <b>position</b>:</t-en></p>
+      <div class="formula rrf-f"><span class="math">RRF(d) = Σ 1 / (60 + <t-es>posición</t-es><t-en>position</t-en>)</span></div>
+      <p class="small" style="margin:0"><t-es>1.º → 1/61 ≈ 0,0164; 10.º → 1/70 ≈ 0,0143: ninguna lista domina. Estar en las dos listas casi <b>duplica</b> la puntuación. Simple y sin entrenamiento.</t-es><t-en>1st → 1/61 ≈ 0.0164; 10th → 1/70 ≈ 0.0143: no list dominates. Being in both lists nearly <b>doubles</b> the score. Simple, no training.</t-en></p>
+    </div>
+    <div class="card reveal">
+      <h4><t-es>Reranking con cross-encoder</t-es><t-en>Reranking with a cross-encoder</t-en></h4>
+      <div class="enc" aria-hidden="true"><div class="enc-r"><span class="nd"><t-es>Consulta + fragmento</t-es><t-en>Query + chunk</t-en> <small><t-es>juntos</t-es><t-en>together</t-en></small></span><i>→</i><span class="nd e">Cross-encoder</span><i>→</i><span class="nd"><t-es>puntuación</t-es><t-en>score</t-en> <small><t-es>por pareja</t-es><t-en>per pair</t-en></small></span></div></div>
+      <p class="small" style="margin:8px 0 0"><t-es>Lee los dos a la vez: <b>más preciso</b>, pero nada se precalcula (una ejecución por pareja y consulta). Por eso solo reordena los <b>M</b> primeros candidatos, y <b>no puede rescatar</b> lo que no esté entre ellos.</t-es><t-en>Reads both at once: <b>more precise</b>, but nothing can be precomputed (one run per pair per query). So it only reorders the top <b>M</b> candidates, and <b>can't rescue</b> anything that isn't among them.</t-en></p>
+    </div>
+  </div>
+  <ol class="pipe" aria-label="Pipeline del caso" data-aria-en="The case's pipeline" style="margin-top:14px">
+    <li><t-es>Consulta</t-es><t-en>Query</t-en></li><li><t-es>BM25 + densa · N = 20 cada una</t-es><t-en>BM25 + dense · N = 20 each</t-en></li><li><t-es>Fusión RRF</t-es><t-en>RRF fusion</t-en></li><li><t-es>Reranking · M = 20</t-es><t-en>Reranking · M = 20</t-en></li><li><t-es>Top k = 5 → LLM</t-es><t-en>Top k = 5 → LLM</t-en></li>
+  </ol>
+
+  <div class="card rrf" id="rrf">
+    <p class="small" style="margin-top:0"><t-es>Pregunta (paráfrasis): <b>«Si no se sabe dónde vive la persona a la que hay que comunicarle una decisión, ¿cómo se le avisa?»</b> El artículo correcto es <span class="okx">Notificación infructuosa</span>.</t-es><t-en>Question (paraphrase): <b>“If nobody knows where the person to be told about a decision lives, how are they notified?”</b> The right article is <span class="okx">Failed notification</span> <i class="esx">Notificación infructuosa</i>.</t-en></p>
+    <div class="seg" id="rrf-s"><button class="btn sm on" data-s="0"><t-es>1 · Dos listas</t-es><t-en>1 · Two lists</t-en></button><button class="btn sm" data-s="1"><t-es>2 · Fusión RRF</t-es><t-en>2 · RRF fusion</t-en></button><button class="btn sm" data-s="2"><t-es>3 · Reranking</t-es><t-en>3 · Reranking</t-en></button></div>
+    <div class="rrf-g" id="rrf-g"></div>
+    <p class="rrf-msg" id="rrf-msg" aria-live="polite"></p>
+    <p class="muted small" style="margin:0"><t-es>Listas ilustrativas; el mecanismo es el que la wiki propone para explicar el resultado de la híbrida.</t-es><t-en>Illustrative lists; the mechanism is the one the wiki proposes to explain the hybrid's result.</t-en></p>
+  </div>
+
+  <h3><t-es>En el caso: ¿quién trae el artículo al top-5?</t-es><t-en>In the case: who gets the article into the top 5?</t-en></h3>
+  <div class="card ret" id="ret">
+    <div class="seg" id="ret-s"><button class="btn sm on" data-v="0"><t-es>Todas (52)</t-es><t-en>All (52)</t-en></button><button class="btn sm" data-v="1"><t-es>Léxicas (28)</t-es><t-en>Lexical (28)</t-en></button><button class="btn sm" data-v="2"><t-es>Paráfrasis (24)</t-es><t-en>Paraphrases (24)</t-en></button></div>
+    <div class="ret-rows" id="ret-rows"></div>
+    <div class="legend"><span><i class="sw" style="background:var(--c-ok)"></i><t-es>artículo en el top-5 (llega al LLM)</t-es><t-en>article in the top 5 (reaches the LLM)</t-en></span><span><i class="sw" style="background:var(--c-pa)"></i><t-es>no está</t-es><t-en>missing</t-en></span></div>
+    <p class="ret-msg" id="ret-msg" aria-live="polite"></p>
+  </div>
+  <div class="key reveal"><p><t-es><b>Lo que hay que llevarse:</b> léxica y semántica fallan en casos distintos, así que combinarlas tiene sentido, pero <b>más complejo no implica mejor</b>: en el caso, la híbrida RRF (48/52) quedó por debajo de la densa sola (50/52). El reranking trajo las 52, pero con mucha más latencia.</t-es><t-en><b>The takeaway:</b> lexical and semantic search fail in different cases, so combining them makes sense, but <b>more complex doesn't mean better</b>: in the case, hybrid RRF (48/52) came in below dense alone (50/52). Reranking got all 52, but with far more latency.</t-en></p></div>
+</section>
+
+<!-- ============ 04 GENERAR ============ -->
+<section class="sec" id="generar">
+  <header class="sec-h"><span class="sec-n">04</span><div><h2><t-es>Del contexto a la respuesta</t-es><t-en>From context to answer</t-en></h2><div class="tags"><a class="tag" href="#guia">P4</a></div></div></header>
+
+  <p><t-es>El LLM no cambia: cambia su prompt (instrucciones + k fragmentos + pregunta). Antes de experimentar hay que fijar:</t-es><t-en>The LLM doesn't change: its prompt does (instructions + k passages + question). Before experimenting, you fix:</t-en></p>
+  <div class="g4 stagger">
+    <div class="card mini"><h4><t-es>k fragmentos</t-es><t-en>k passages</t-en></h4><p><t-es>Más k → más probable que llegue el bueno, pero más ruido y más coste. Caso: k = 5, así que ≥ 4 sobran siempre.</t-es><t-en>Larger k → the right one is more likely to arrive, but more noise and cost. Case: k = 5, so ≥ 4 are always irrelevant.</t-en></p></div>
+    <div class="card mini"><h4><t-es>Formato y orden</t-es><t-en>Format and order</t-en></h4><p><t-es>Numerar e incluir «Artículo N. Título» permite citar. El modelo aprovecha peor lo que queda <b>en medio</b>: se ordena por relevancia.</t-es><t-en>Numbering and including “Article N. Title” lets it cite. The model makes less use of what sits <b>in the middle</b>: order by relevance.</t-en></p></div>
+    <div class="card mini"><h4><t-es>Temperatura 0</t-es><t-en>Temperature 0</t-en></h4><p><t-es>Siempre la palabra más probable: misma pregunta, misma respuesta. Hace el experimento <b>reproducible</b>.</t-es><t-en>Always the most likely word: same question, same answer. It makes the experiment <b>reproducible</b>.</t-en></p></div>
+    <div class="card mini"><h4><t-es>Instrucciones de fidelidad</t-es><t-en>Faithfulness instructions</t-en></h4><p><t-es>Solo con el contexto, citar, abstenerse si no está. Reducen errores, no los eliminan; demasiado estrictas → <b>abstenciones innecesarias</b>.</t-es><t-en>Use only the context, cite, abstain if it isn't there. They reduce errors but don't remove them; too strict → <b>needless abstentions</b>.</t-en></p></div>
+  </div>
+
+  <h3><t-es>Qué puede salir mal</t-es><t-en>What can go wrong</t-en></h3>
+  <div class="errs stagger">
+    <div class="card mini e-gen"><h4><t-es>Alucinación intrínseca</t-es><t-en>Intrinsic hallucination</t-en></h4><p><t-es><b>Contradice</b> la fuente: recibe «tres meses» y responde «seis meses».</t-es><t-en><b>Contradicts</b> the source: it gets “three months” and answers “six months”.</t-en></p></div>
+    <div class="card mini e-gen"><h4><t-es>Alucinación extrínseca</t-es><t-en>Extrinsic hallucination</t-en></h4><p><t-es><b>Añade</b> lo que la fuente no dice: «tres meses, prorrogables una vez».</t-es><t-en><b>Adds</b> what the source doesn't say: “three months, extendable once”.</t-en></p></div>
+    <div class="card mini e-gen"><h4><t-es>Contexto ignorado</t-es><t-en>Ignored context</t-en></h4><p><t-es>Si chocan, puede preferir lo que «recuerda»: p. ej., la redacción antigua de una ley modificada.</t-es><t-en>When they clash, it may prefer what it “remembers”: e.g. the old wording of an amended law.</t-en></p></div>
+    <div class="card mini e-ret"><h4><t-es>Heredado de la recuperación</t-es><t-en>Inherited from retrieval</t-en></h4><p><t-es>No llega el fragmento (abstenerse o inventar), o llega entre artículos parecidos que lo desvían. <b>Robustez al ruido</b> y <b>rechazo negativo</b> (abstenerse si ninguno sirve).</t-es><t-en>The passage doesn't arrive (abstain or invent), or arrives among similar articles that mislead it. <b>Noise robustness</b> <i class="esx">robustez al ruido</i> and <b>negative rejection</b> <i class="esx">rechazo negativo</i>: abstaining when none helps.</t-en></p></div>
+    <div class="card mini e-inc"><h4><t-es>Incompleta</t-es><t-en>Incomplete</t-en></h4><p><t-es>Piden una lista (siete casos de nulidad) y da algunos, u omite una condición.</t-es><t-en>Asked for a list (seven grounds of nullity), it gives some, or leaves out a condition.</t-en></p></div>
+    <div class="card mini e-inc"><h4><t-es>Fuera de tema</t-es><t-en>Off-topic</t-en></h4><p><t-es>Responde a otra pregunta parecida: el plazo para <i>interponer</i> un recurso en vez del plazo para <i>resolverlo</i>.</t-es><t-en>Answers a similar but different question: the time limit to <i>lodge</i> an appeal instead of to <i>decide</i> it.</t-en></p></div>
+  </div>
+  <div class="legend"><span><i class="sw" style="background:var(--down)"></i><t-es>el modelo inventa o contradice</t-es><t-en>the model invents or contradicts</t-en></span><span><i class="sw" style="background:var(--accent)"></i><t-es>viene de la búsqueda</t-es><t-en>comes from search</t-en></span><span><i class="sw" style="background:var(--warn)"></i><t-es>no es falsa, pero no sirve del todo</t-es><t-en>not false, but not fully useful</t-en></span></div>
+
+  <div class="fc reveal">
+    <div class="fc-h"><b><t-es>Fidelidad ≠ corrección</t-es><t-en>Faithfulness ≠ correctness</t-en></b><span class="small muted"><t-es>Fidelidad: ¿se apoya en el contexto? Corrección: ¿es cierta?</t-es><t-en>Faithfulness: is it grounded in the context? Correctness: is it true?</t-en></span></div>
+    <div class="fc-g">
+      <span></span><small><t-es>Correcta</t-es><t-en>Correct</t-en></small><small><t-es>Incorrecta</t-es><t-en>Incorrect</t-en></small>
+      <small><t-es>Fiel</t-es><t-en>Faithful</t-en></small><div class="fc-c ok"><t-es>✓ Lo ideal</t-es><t-en>✓ The ideal</t-en></div><div class="fc-c wa"><t-es>Siguió al pie de la letra un artículo <b>equivocado</b></t-es><t-en>Followed a <b>wrong</b> article to the letter</t-en></div>
+      <small><t-es>No fiel</t-es><t-en>Unfaithful</t-en></small><div class="fc-c wa"><t-es>Acertó <b>de memoria</b>, ignorando el contexto</t-es><t-en>Got it right <b>from memory</b>, ignoring the context</t-en></div><div class="fc-c no"><t-es>✗ Alucinación</t-es><t-en>✗ Hallucination</t-en></div>
+    </div>
+  </div>
+
+  <h3><t-es>Clasifica: ¿de dónde viene el fallo?</t-es><t-en>Sort them: where does the failure come from?</t-en></h3>
+  <div class="card cls" id="err"></div>
+
+  <h3><t-es>En el caso: ¿cuánto cambia la respuesta?</t-es><t-en>In the case: how much does the answer change?</t-en></h3>
+  <div class="card out" id="out">
+    <div class="seg" id="out-s"><button class="btn sm on" data-v="0"><t-es>Con y sin RAG</t-es><t-en>With and without RAG</t-en></button><button class="btn sm" data-v="1"><t-es>¿Llegó el artículo?</t-es><t-en>Did the article arrive?</t-en></button></div>
+    <div class="out-rows" id="out-rows"></div>
+    <div class="legend"><span><i class="sw" style="background:var(--c-ok)"></i><t-es>Correcta</t-es><t-en>Correct</t-en></span><span><i class="sw" style="background:var(--c-pa)"></i><t-es>Parcial</t-es><t-en>Partial</t-en></span><span><i class="sw" style="background:var(--c-no)"></i><t-es>Incorrecta</t-es><t-en>Wrong</t-en></span><span><i class="sw" style="background:var(--c-ab)"></i><t-es>Abstención</t-es><t-en>Abstention</t-en></span></div>
+    <p class="out-msg" id="out-msg" aria-live="polite"></p>
+    <p class="muted small" style="margin:0"><t-es>52 preguntas con respuesta en la ley; mismo generador (un modelo abierto pequeño) a temperatura 0.</t-es><t-en>52 questions answerable from the law; same generator (a small open model) at temperature 0.</t-en></p>
+  </div>
+  <div class="key reveal"><p><t-es><b>La respuesta a la pregunta del seminario:</b> la recuperación es <b>condición necesaria pero no suficiente</b>. Fija el techo de la calidad; alcanzarlo depende de la generación.</t-es><t-en><b>The answer to the seminar's question:</b> retrieval is a <b>necessary but not sufficient condition</b>. It sets the ceiling on quality; reaching it depends on generation.</t-en></p></div>
+  <div class="key reveal"><p><t-es><b>Aclaración del profesor:</b> recuperar información relevante <b>no garantiza</b> respuestas correctas. Recuperar <b>más</b> información o usar técnicas <b>más complejas</b> tampoco asegura mejores resultados.</t-es><t-en><b>The professor's clarification:</b> retrieving relevant information <b>doesn't guarantee</b> correct answers. Retrieving <b>more</b> information or using <b>more complex</b> techniques doesn't ensure better results either.</t-en></p></div>
+</section>
+
+<!-- ============ 05 EVALUAR ============ -->
+<section class="sec" id="evaluar">
+  <header class="sec-h"><span class="sec-n">05</span><div><h2><t-es>Evaluar un sistema RAG</t-es><t-en>Evaluating a RAG system</t-en></h2><div class="tags"><a class="tag" href="#guia">P5</a></div></div></header>
+
+  <p><t-es>Dos niveles: ¿trae el buscador lo necesario? ¿es buena la respuesta?</t-es><t-en>Two levels: does the retriever bring what's needed? Is the answer good?</t-en></p>
+  <h3 style="margin-top:8px"><t-es>1 · Métricas de recuperación</t-es><t-en>1 · Retrieval metrics</t-en></h3>
+  <div class="card met" id="met">
+    <label class="met-sl"><span><t-es>Posición del artículo relevante</t-es><t-en>Position of the relevant article</t-en></span><input type="range" id="met-p" min="1" max="21" value="1" aria-label="Posición" data-aria-en="Position"><b class="num" id="met-pv"></b></label>
+    <div class="met-rank" id="met-rank" aria-hidden="true"></div>
+    <div class="met-g" id="met-g"></div>
+    <p class="met-msg" id="met-msg" aria-live="polite"></p>
+    <p class="muted small" style="margin:0"><t-es>Se calcula por pregunta y se promedia. En el caso: un artículo relevante por pregunta, k = 5 y MRR hasta la posición 20. También se mide la <b>latencia</b> media por consulta.</t-es><t-en>Computed per question, then averaged. In the case: one relevant article per question, k = 5, and MRR up to position 20. Mean <b>latency</b> per query is measured too.</t-en></p>
+  </div>
+  <div class="note reveal"><p class="small"><t-es><b>¿Es real la diferencia?</b> Con 52 preguntas hay incertidumbre: se calcularon intervalos de confianza al 95 % por <b>bootstrap</b> (repetir el cálculo 2.000 veces con preguntas elegidas al azar, con repetición). Densa frente a reranking: 50 frente a 52 aciertos, con intervalos solapados → <b>no concluyente</b>. El intervalo [1,000; 1,000] del reranking solo dice que acertó las 52, no que vaya a acertar siempre.</t-es><t-en><b>Is the difference real?</b> With 52 questions there's uncertainty: 95% confidence intervals were computed by <b>bootstrap</b> (repeating the calculation 2,000 times on questions drawn at random, with replacement). Dense vs reranking: 50 vs 52 hits, with overlapping intervals → <b>not conclusive</b>. Reranking's [1.000; 1.000] interval only says it got all 52, not that it will always succeed.</t-en></p></div>
+
+  <h3><t-es>2 · Métricas de la respuesta</t-es><t-en>2 · Answer metrics</t-en></h3>
+  <div class="g2">
+    <div class="card reveal">
+      <h4><t-es>Corrección frente a una referencia</t-es><t-en>Correctness against a reference</t-en></h4>
+      <p class="small"><t-es>Se compara por <b>significado</b>, no letra a letra: «3 meses» = «tres meses (art. 21.3)».</t-es><t-en>Compared by <b>meaning</b>, not letter by letter: “3 months” = “three months (art. 21.3)”.</t-en></p>
+      <table class="t scl">
+        <tbody>
+          <tr><th><span class="pill ok"><t-es>Correcta</t-es><t-en>Correct</t-en></span></th><td><t-es>El dato clave y nada que lo contradiga</t-es><t-en>The key fact and nothing contradicting it</t-en></td></tr>
+          <tr><th><span class="pill wa"><t-es>Parcial</t-es><t-en>Partial</t-en></span></th><td><t-es>Solo en parte: falta un elemento o una condición</t-es><t-en>Only partly: an item or condition is missing</t-en></td></tr>
+          <tr><th><span class="pill no"><t-es>Incorrecta</t-es><t-en>Wrong</t-en></span></th><td><t-es>Otro dato u otra cosa («seis meses»)</t-es><t-en>Another fact or something else (“six months”)</t-en></td></tr>
+          <tr><th><span class="pill ab"><t-es>Abstención</t-es><t-en>Abstention</t-en></span></th><td><t-es>«No consta en los artículos proporcionados»</t-es><t-en>“Not stated in the articles provided”</t-en></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card reveal">
+      <h4><t-es>Abstención: mira las dos filas</t-es><t-en>Abstention: look at both rows</t-en></h4>
+      <div class="ab2" role="table">
+        <span></span><small><t-es>Responde</t-es><t-en>Answers</t-en></small><small><t-es>Se abstiene</t-es><t-en>Abstains</t-en></small>
+        <small><t-es>Hay respuesta</t-es><t-en>Answerable</t-en></small><div class="fc-c ok"><t-es>✓ Deseable (si acierta)</t-es><t-en>✓ Desirable (if right)</t-en></div><div class="fc-c wa"><t-es>Abstención innecesaria</t-es><t-en>Needless abstention</t-en></div>
+        <small><t-es>No la hay</t-es><t-en>Unanswerable</t-en></small><div class="fc-c no"><t-es>✗ Alucinación</t-es><t-en>✗ Hallucination</t-en></div><div class="fc-c ok"><t-es>✓ Deseable</t-es><t-en>✓ Desirable</t-en></div>
+      </div>
+      <p class="small" style="margin:10px 0 0"><t-es>Quien se abstiene siempre nunca alucina, pero no sirve. Por eso se añaden <b>preguntas sin respuesta</b> (caso: 6, como el precio de renovar el DNI). Con RAG, abstención limpia en las 6; sin RAG, en 4 añadió datos falsos tras decir «No lo sé».</t-es><t-en>A system that always abstains never hallucinates, but it's useless. So <b>unanswerable questions</b> are added (case: 6, such as the fee to renew an ID card). With RAG, a clean abstention on all 6; without RAG, in 4 it added false details after saying “I don't know”.</t-en></p>
+    </div>
+  </div>
+
+  <h3><t-es>Fidelidad (enfoque RAGAS): pruébalo</t-es><t-en>Faithfulness (RAGAS approach): try it</t-en></h3>
+  <div class="card faith" id="faith">
+    <p class="small" style="margin-top:0"><t-es>Se divide la respuesta en afirmaciones simples y se cuenta cuántas se deducen del contexto: <b class="math">F = respaldadas / totales</b>. Lo hace un LLM y <b>no necesita respuesta de referencia</b>.</t-es><t-en>The answer is split into simple claims and you count how many follow from the context: <b class="math">F = supported / total</b>. An LLM does it, and <b>no reference answer is needed</b>.</t-en></p>
+    <div class="fa-ctx"><small class="lbl"><t-es>Contexto recibido (extracto simplificado)</t-es><t-en>Context received (simplified excerpt)</t-en></small>
+      <p><t-es><b>Art. 21.3</b> Cuando las normas no fijen el plazo máximo, éste será de tres meses […], contado, si lo inicia el interesado, desde que su solicitud tuvo entrada en el registro.</t-es><t-en><b>Art. 21.3</b> Where the rules set no maximum time limit, it shall be three months […], counted, if the applicant started it, from when the application was entered in the register.</t-en></p>
+      <p><t-es><b>Art. 24.1</b> […] si vence el plazo sin notificarse resolución expresa, el interesado puede entender <b>estimada</b> su solicitud por silencio administrativo, salvo excepciones.</t-es><t-en><b>Art. 24.1</b> […] if the time limit expires without an express decision being notified, the applicant may deem the application <b>granted</b> by administrative silence, barring exceptions.</t-en></p>
+    </div>
+    <small class="lbl"><t-es>Respuesta: marca las afirmaciones respaldadas</t-es><t-en>Answer: tick the supported claims</t-en></small>
+    <div class="fa-cl" id="fa-cl"></div>
+    <div class="fa-out" id="fa-out" aria-live="polite"></div>
+    <p class="small muted" style="margin:8px 0 0"><t-es>RAGAS propone también la <b>relevancia de la respuesta</b> (¿se centra en lo preguntado?). La fidelidad solo tiene sentido con RAG; para comparar con y sin RAG se usa la corrección.</t-es><t-en>RAGAS also proposes <b>answer relevance</b> (does it stick to what was asked?). Faithfulness only makes sense with RAG; to compare with vs without RAG, correctness is used.</t-en></p>
+  </div>
+
+  <h3><t-es>3 · LLM como juez (LLM-as-a-judge)</t-es><t-en>3 · LLM as a judge</t-en></h3>
+  <div class="g2">
+    <div class="card reveal">
+      <p class="small" style="margin-top:0"><t-es>Corregir a mano cientos de respuestas es caro: otro LLM recibe pregunta, referencia, respuesta y <b>rúbrica</b>, y devuelve nota + justificación. Un juez potente puede acercarse al acuerdo entre personas, pero tiene <b>sesgos</b>:</t-es><t-en>Marking hundreds of answers by hand is expensive: another LLM gets the question, reference, answer and a <b>rubric</b>, and returns a mark + justification. A strong judge can approach the level of agreement between people, but it has <b>biases</b>:</t-en></p>
+      <ul class="ticks x small"><li><t-es><b>Posición:</b> favorece una respuesta por su orden.</t-es><t-en><b>Position:</b> favours an answer because of its order.</t-en></li><li><t-es><b>Verbosidad:</b> prefiere las largas.</t-es><t-en><b>Verbosity:</b> prefers long answers.</t-en></li><li><t-es><b>Autopreferencia:</b> favorece lo que generó él mismo.</t-es><t-en><b>Self-preference:</b> favours what it generated itself.</t-en></li></ul>
+      <p class="small" style="margin:0"><t-es><b>Para reducirlos:</b> rúbrica cerrada, temperatura 0, justificación antes de la nota y un modelo <b>distinto</b> del generador.</t-es><t-en><b>To reduce them:</b> a closed rubric, temperature 0, justification before the mark and a model <b>different</b> from the generator.</t-en></p>
+    </div>
+    <div class="card kap" id="kap">
+      <h4><t-es>Validarlo: κ de Cohen</t-es><t-en>Validating it: Cohen's κ</t-en></h4>
+      <p class="small"><t-es>Se corrige a mano una muestra <b>sin ver su nota</b> y se compara. κ descuenta el acuerdo que se daría <b>por azar</b> (pₑ).</t-es><t-en>Mark a sample by hand <b>without seeing its mark</b> and compare. κ discounts the agreement expected <b>by chance</b> (pₑ).</t-en></p>
+      <div class="kap-sl">
+        <label><span><t-es>acuerdo p₀</t-es><t-en>agreement p₀</t-en></span><input type="range" id="kap-o" min="0" max="1" step="0.01" value="0.52" aria-label="p0"><b class="num" id="kap-ov"></b></label>
+        <label><span><t-es>azar pₑ</t-es><t-en>chance pₑ</t-en></span><input type="range" id="kap-e" min="0" max="0.9" step="0.01" value="0.27" aria-label="pe"><b class="num" id="kap-ev"></b></label>
+      </div>
+      <div class="kap-calc math" id="kap-calc"></div>
+      <div class="kap-sc" id="kap-sc" aria-hidden="true"></div>
+      <div class="kap-btns"><button class="btn sm" data-o="0.52" data-e="0.27"><t-es>Caso: juez solo</t-es><t-en>Case: judge alone</t-en></button><button class="btn sm" data-o="0.76" data-e="0.29"><t-es>Juez + regla</t-es><t-en>Judge + rule</t-en></button><button class="btn sm" data-o="0.8" data-e="0.75"><t-es>80 % por azar</t-es><t-en>80% by chance</t-en></button></div>
+      <p class="kap-msg" id="kap-msg" aria-live="polite"></p>
+    </div>
+  </div>
+  <div class="warn reveal"><p><t-es><b>En el caso:</b> el juez solo coincidió con la revisión manual en 13 de 25 (κ = 0,34, <b>débil</b>) porque clasificaba de forma incoherente las abstenciones. Con una regla sencilla para ellas, 19 de 25 (κ = 0,66, <b>sustancial</b>). Sin validarlo con una muestra humana, sus cifras no son fiables.</t-es><t-en><b>In the case:</b> the judge alone agreed with the manual review on 13 of 25 (κ = 0.34, <b>fair</b> <i class="esx">débil</i>) because it classified abstentions inconsistently. With a simple rule for them, 19 of 25 (κ = 0.66, <b>substantial</b>). Without validating it on a human sample, its figures can't be trusted.</t-en></p></div>
+
+  <div class="card reveal">
+    <h4><t-es>Límites de esta evaluación</t-es><t-en>Limits of this evaluation</t-en></h4>
+    <ul class="ticks x small">
+      <li><t-es>Un solo corpus, 52 preguntas con <b>un único artículo correcto</b> (en la realidad la respuesta puede repartirse entre varios).</t-es><t-en>One corpus, 52 questions with <b>a single correct article</b> (in reality the answer can be spread across several).</t-en></li>
+      <li><t-es>Preguntas redactadas por el propio grupo (posible sesgo) y un solo revisor humano.</t-es><t-en>Questions written by the group itself (possible bias) and a single human reviewer.</t-en></li>
+      <li><t-es>Un prompt, un valor de k y modelos pequeños: resultados <b>orientativos</b>, a repetir con documentos y consultas propios.</t-es><t-en>One prompt, one value of k and small models: <b>indicative</b> results, to be repeated with your own documents and queries.</t-en></li>
+    </ul>
+  </div>
+  <div class="key reveal"><p><t-es><b>Aclaración del profesor:</b> la evaluación debe considerar la <b>recuperación</b>, la <b>corrección</b>, la <b>fidelidad</b> y la <b>abstención</b>, así como las <b>limitaciones de la evaluación automática</b>.</t-es><t-en><b>The professor's clarification:</b> evaluation must consider <b>retrieval</b>, <b>correctness</b>, <b>faithfulness</b> and <b>abstention</b>, as well as the <b>limitations of automatic evaluation</b>.</t-en></p></div>
+</section>
+
+<!-- ============ 06 ORGANIZACIÓN ============ -->
+<section class="sec" id="organizacion">
+  <header class="sec-h"><span class="sec-n">06</span><div><h2><t-es>¿Implantarlo en una organización?</t-es><t-en>Deploying it in an organisation?</t-en></h2><div class="tags"><a class="tag" href="#guia">P6</a></div></div></header>
+
+  <p class="small"><t-es><b>Aplicaciones:</b> atención al ciudadano, consulta de normativa y procedimientos, asistentes internos para empleados, apoyo a departamentos jurídicos o administrativos. Útil sobre todo con mucha documentación específica o interna.</t-es><t-en><b>Applications:</b> citizen services, looking up rules and procedures, internal assistants for staff, support for legal or administrative departments. Most useful with lots of specific or internal documentation.</t-en></p>
+  <div class="g2">
+    <div class="card reveal">
+      <h4><t-es>Ventajas</t-es><t-en>Advantages</t-en></h4>
+      <ul class="ticks ok">
+        <li><t-es>Conocimiento <b>actualizable</b> sin reentrenar: basta con actualizar e indexar los documentos.</t-es><t-en><b>Updatable</b> knowledge without retraining: just update and index the documents.</t-en></li>
+        <li><t-es>Respuestas basadas en fuentes concretas: en el caso, correctas del 4 % al 60 %.</t-es><t-en>Answers grounded in specific sources: in the case, correct answers went from 4% to 60%.</t-en></li>
+        <li><t-es><b>Trazabilidad:</b> la cita permite comprobar la respuesta en el original.</t-es><t-en><b>Traceability:</b> the citation lets you check the answer against the original.</t-en></li>
+        <li><t-es>La búsqueda semántica encuentra información aunque se pregunte con otras palabras.</t-es><t-en>Semantic search finds information even when asked in other words.</t-en></li>
+      </ul>
+    </div>
+    <div class="card reveal">
+      <h4><t-es>Limitaciones y riesgos</t-es><t-en>Limitations and risks</t-en></h4>
+      <ul class="ticks x">
+        <li><t-es>Depende de la recuperación; y aunque llegue el fragmento, el modelo puede ignorarlo, malinterpretarlo o añadir.</t-es><t-en>It depends on retrieval; and even when the passage arrives, the model may ignore it, misread it or add things.</t-en></li>
+        <li><t-es>Corpus incompleto, desactualizado o con errores → respuestas erróneas aunque la búsqueda funcione.</t-es><t-en>An incomplete, outdated or wrong corpus → wrong answers even when search works.</t-en></li>
+        <li><t-es>El juez automático también se equivoca: hace falta revisión humana.</t-es><t-en>The automatic judge gets things wrong too: human review is needed.</t-en></li>
+        <li><t-es>Exceso de confianza en respuestas fluidas y con cita.</t-es><t-en>Overconfidence in fluent, cited answers.</t-en></li>
+      </ul>
+    </div>
+  </div>
+
+  <h3><t-es>Costes: calidad frente a latencia</t-es><t-en>Costs: quality vs latency</t-en></h3>
+  <div class="card cost" id="cost">
+    <div class="seg" id="cost-s">
+      <button class="btn sm on" data-v="0"><t-es>Ver todo</t-es><t-en>Show all</t-en></button>
+      <button class="btn sm" data-v="1"><t-es>Buscan por nº de artículo o cifras</t-es><t-en>Users search by article number or figures</t-en></button>
+      <button class="btn sm" data-v="2"><t-es>Preguntan con sus palabras</t-es><t-en>Users ask in their own words</t-en></button>
+      <button class="btn sm" data-v="3"><t-es>Un error sale caro</t-es><t-en>A mistake is costly</t-en></button>
+    </div>
+    <div class="sc-wrap">
+      <div class="sc-y"><span><t-es>Recall@5</t-es><t-en>Recall@5</t-en></span></div>
+      <div class="sc" id="cost-plot" role="img" aria-label="Recall@5 frente a latencia por consulta (escala logarítmica)" data-aria-en="Recall@5 against latency per query (log scale)"></div>
+    </div>
+    <p class="sc-x small muted"><t-es>Latencia media por consulta (escala logarítmica)</t-es><t-en>Mean latency per query (log scale)</t-en></p>
+    <p class="cost-msg" id="cost-msg" aria-live="polite"></p>
+  </div>
+  <p class="small"><t-es><b>Otros costes:</b> preparar, limpiar e indexar (en el caso, 71,7 s de embeddings, una vez, a repetir en parte cada vez que cambie el corpus); mantener la colección actualizada; generar con un contexto más largo (no se midió); y la revisión humana.</t-es><t-en><b>Other costs:</b> preparing, cleaning and indexing (in the case, 71.7 s of embeddings, once, partly repeated whenever the corpus changes); keeping the collection up to date; generating with a longer context (not measured); and human review.</t-en></p>
+
+  <div class="g2">
+    <div class="card mini reveal"><h4><t-es>Asistente público de servicios (GOV.UK Chat)</t-es><t-en>Public services assistant (GOV.UK Chat)</t-en></h4><p><t-es>Casi el 70 % de quienes respondieron lo vio útil, pero no alcanzó la exactitud exigible y a veces presentó información incorrecta como cierta.</t-es><t-en>Almost 70% of respondents found it useful, but it didn't reach the required accuracy and sometimes presented wrong information as fact.</t-en></p></div>
+    <div class="card mini reveal"><h4><t-es>Asistente interno de un banco</t-es><t-en>A bank's internal assistant</t-en></h4><p><t-es>Presentado como un éxito, pero la fuente es <b>el propio proveedor</b> y no da tasas de error. Lección: ser crítico con quién informa del resultado.</t-es><t-en>Presented as a success, but the source is <b>the vendor itself</b> and gives no error rates. Lesson: be critical of who reports the result.</t-en></p></div>
+  </div>
+
+  <h3><t-es>Recomendaciones</t-es><t-en>Recommendations</t-en></h3>
+  <ol class="recs reveal">
+    <li><t-es><b>Evaluar antes de desplegar</b> con preguntas representativas, incluidas algunas <b>sin respuesta</b> para medir la abstención.</t-es><t-en><b>Evaluate before deploying</b> with representative questions, including some <b>unanswerable</b> ones to measure abstention.</t-en></li>
+    <li><t-es><b>Validar el juez automático</b> con una muestra revisada por personas.</t-es><t-en><b>Validate the automatic judge</b> against a sample reviewed by people.</t-en></li>
+    <li><t-es><b>Cuidar el prompt:</b> una abstención demasiado estricta evita alucinaciones pero pierde respuestas (en 7 de 11 abstenciones innecesarias, el artículo estaba 1.º).</t-es><t-en><b>Take care with the prompt:</b> overly strict abstention avoids hallucinations but loses answers (in 7 of 11 needless abstentions, the article was ranked 1st).</t-en></li>
+    <li><t-es><b>Fuentes fiables, actualizadas y citadas:</b> la cita es la principal defensa contra el exceso de confianza.</t-es><t-en><b>Reliable, up-to-date, cited sources:</b> the citation is the main defence against overconfidence.</t-en></li>
+    <li><t-es><b>Supervisión humana</b> en ámbitos sensibles (jurídico, administrativo, financiero): herramienta de apoyo, no sustituto del profesional.</t-es><t-en><b>Human oversight</b> in sensitive areas (legal, administrative, financial): a support tool, not a substitute for the professional.</t-en></li>
+  </ol>
+  <div class="key reveal"><p><t-es><b>No hay un método óptimo para todo:</b> es un compromiso entre calidad, latencia, recursos y volumen de consultas, que depende de <b>lo que cueste un error</b>. Y hay que valorar si la mejora en acceso al conocimiento compensa implantarlo, mantenerlo y supervisarlo.</t-es><t-en><b>No method is best for everything:</b> it's a trade-off between quality, latency, resources and query volume, driven by <b>what a mistake costs</b>. And you have to judge whether better access to knowledge justifies deploying, maintaining and supervising it.</t-en></p></div>
+</section>
+
+<!-- ============ 07 TRAMPAS ============ -->
+<section class="sec" id="trampas">
+  <header class="sec-h"><span class="sec-n">07</span><div><h2><t-es>Trampas típicas</t-es><t-en>Common pitfalls</t-en></h2><div class="tags"><span class="tag"><t-es>toca para girar</t-es><t-en>tap to flip</t-en></span></div></div></header>
+  <div class="flips">
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«RAG reentrena el modelo con los documentos.»</t-es><t-en>“RAG retrains the model on the documents.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>El modelo no cambia: solo su <b>entrada</b>. Actualizar = actualizar e indexar documentos.</t-es><t-en>The model doesn't change: only its <b>input</b>. Updating = updating and indexing documents.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Si recupera el fragmento correcto, la respuesta será correcta.»</t-es><t-en>“If it retrieves the right passage, the answer will be right.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Necesario, <b>no suficiente</b>: con reranking llegó en 52/52 y aun así hubo 21 % de abstenciones.</t-es><t-en>Necessary, <b>not sufficient</b>: with reranking it arrived in 52/52 and there were still 21% abstentions.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Pasar más fragmentos siempre ayuda.»</t-es><t-en>“Passing more chunks always helps.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Más k = más probable que llegue, pero también más <b>ruido</b>, coste y contenido en medio que se aprovecha peor.</t-es><t-en>Larger k = more likely to arrive, but also more <b>noise</b>, cost and mid-context content that gets used less.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«La híbrida siempre supera a cada método por separado.»</t-es><t-en>“Hybrid always beats each method on its own.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>En el caso, RRF (48/52) <b>&lt;</b> densa (50/52): el ruido de BM25 desplazó al correcto.</t-es><t-en>In the case, RRF (48/52) <b>&lt;</b> dense (50/52): BM25's noise pushed the right one out.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«BM25 está superado: siempre semántica.»</t-es><t-en>“BM25 is obsolete: always go semantic.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Línea base robusta: con preguntas léxicas acertó las 28 en &lt; 1 ms. Ideal para nº de artículo o siglas.</t-es><t-en>A robust baseline: on lexical questions it got all 28 in &lt; 1 ms. Ideal for article numbers or acronyms.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Fiel al contexto = correcta.»</t-es><t-en>“Faithful to the context = correct.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Fiel a un artículo equivocado = <b>incorrecta</b>. Acertar de memoria = correcta pero <b>no fiel</b>.</t-es><t-en>Faithful to a wrong article = <b>wrong</b>. Right from memory = correct but <b>unfaithful</b>.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Si nunca alucina, el sistema es bueno.»</t-es><t-en>“If it never hallucinates, the system is good.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Abstenerse siempre evita alucinar, pero <b>no sirve</b>: hay que medir también las preguntas con respuesta.</t-es><t-en>Always abstaining avoids hallucinating, but it's <b>useless</b>: you must also measure answerable questions.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«El LLM juez sustituye la revisión humana.»</t-es><t-en>“The LLM judge replaces human review.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Solo, κ = 0,34 (débil). Hay que <b>validarlo</b> con una muestra corregida a mano.</t-es><t-en>Alone, κ = 0.34 (fair). It must be <b>validated</b> on a hand-marked sample.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Recall@5 = 1,000, IC [1; 1]: nunca fallará.»</t-es><t-en>“Recall@5 = 1.000, CI [1; 1]: it will never fail.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Solo dice que acertó <b>esas 52</b>; con otras preguntas podría fallar.</t-es><t-en>It only says it got <b>those 52</b>; with other questions it could fail.</t-en></p></div></div></button>
+  </div>
+</section>
+
+<!-- ============ 08 QUIZ ============ -->
+<section class="sec" id="quiz">
+  <header class="sec-h"><span class="sec-n">08</span><div><h2><t-es>Ponte a prueba</t-es><t-en>Test yourself</t-en></h2><div class="tags"><span class="tag"><t-es>las opciones se barajan cada vez</t-es><t-en>options are shuffled each time</t-en></span></div></div></header>
+  <div id="quiz-host"></div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <t-es>Basado en la wiki del seminario 07 y las preguntas guía del profesorado. Las cifras son del caso de estudio (Ley 39/2015, 52 preguntas) y sirven para comparar métodos: no hace falta memorizarlas, ni nombres de modelos o herramientas. Los ejemplos interactivos son ilustrativos.</t-es><t-en>Based on the seminar 07 wiki and the teaching staff's guiding questions. The figures come from the case study (Law 39/2015, 52 questions) and are there to compare methods: you don't need to memorise them, nor model or tool names. The interactive examples are illustrative.</t-en>
+</footer>
+
+<script src="assets/site.js?v=7"></script>
+<script src="assets/s7.js?v=7"></script>
+</body>
+</html>
