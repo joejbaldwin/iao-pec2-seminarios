@@ -162,7 +162,7 @@
     var LAYERS = [
       { share: 0.50, r: [0.9, 1.6], a: 0.7, v: 5, par: 0.04, soft: 0 },
       { share: 0.32, r: [1.6, 2.6], a: 0.6, v: 9, par: 0.10, soft: 0 },
-      { share: 0.18, r: [3.2, 5.6], a: 0.36, v: 15, par: 0.20, soft: 1 }
+      { share: 0.18, r: [3.2, 5.6], a: 0.32, v: 15, par: 0.20, soft: 1 }
     ];
     var PAL = ["--accent", "--accent", "--accent", "--accent", "--up", "--up", "--warn"];
     var M = 40, W = 0, H = 0, ps = [], sprites = {}, raf = 0, last = 0, t = 0, dark = true;
@@ -177,7 +177,7 @@
     function sprite(col, soft) {
       var S = 64, k = document.createElement("canvas"); k.width = k.height = S;
       var x = k.getContext("2d"), g = x.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
-      var stops = soft ? [[0, 0.9], [0.35, 0.5], [1, 0]] : [[0, 1], [0.22, 0.85], [0.45, 0.2], [1, 0]];
+      var stops = soft ? [[0, 0.9], [0.5, 0.7], [0.8, 0.12], [1, 0]] : [[0, 1], [0.5, 0.95], [0.7, 0.2], [1, 0]];
       stops.forEach(function (s) { g.addColorStop(s[0], "rgba(" + col + "," + s[1] + ")"); });
       x.fillStyle = g; x.fillRect(0, 0, S, S); return k;
     }
@@ -211,7 +211,7 @@
         var p = ps[i], ly = LAYERS[p.l];
         var x = mod(p.x + (still ? 0 : Math.sin(t * p.sw + p.ph) * p.sa), W + 2 * M) - M;
         var y = mod(p.y - sy * ly.par, H + 2 * M) - M;
-        var s = p.r * (ly.soft ? 5 : 4.5);
+        var s = p.r * (ly.soft ? 2.2 : 2);
         ctx.globalAlpha = ly.a * k * (still ? 0.9 : 0.75 + 0.25 * Math.sin(t * p.tw + p.ph * 1.7));
         ctx.drawImage(sprites[p.c][ly.soft], x - s, y - s, 2 * s, 2 * s);
       }
