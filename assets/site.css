@@ -31,7 +31,8 @@
 
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 var(--font-body,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif);overflow-x:hidden}
+h1,h2,h3,h4,.brand,.eyebrow,.sec-n{font-family:var(--font-head,inherit)}
 a{color:var(--accent)}
 b,strong{font-weight:650}
 h1,h2,h3{line-height:1.2;letter-spacing:-.01em;margin:0}
@@ -46,7 +47,7 @@ li{margin:.2em 0}
 
 /* ---------- fondo de partículas (decorativo, lo dibuja site.js) ---------- */
 #bg-fx{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:0;transition:opacity 1.6s ease}
-#bg-fx.on{opacity:1}
+#bg-fx.on{opacity:var(--fx,1)}
 @media print{#bg-fx{display:none}}
 
 /* ---------- barra superior y pestañas ---------- */
@@ -70,8 +71,28 @@ a.tab:hover{border-color:var(--line);background:var(--surface)}
 @media (max-width:440px){
   .top-in{gap:8px}
   .top-act{gap:4px}
-  .xs-hide{display:none}
+  .top-act .btn.sm:not(.lang){padding-left:9px;padding-right:9px}
+  .xs-hide,#theme{display:none}
 }
+
+/* ---------- menú de diseño (🎨) ---------- */
+.dmenu{position:absolute;right:max(12px,calc((100% - 980px)/2 + 16px));top:calc(100% + 4px);width:min(310px,calc(100vw - 24px));max-height:calc(100vh - 90px);overflow-y:auto;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.22);padding:10px;z-index:40;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;animation:dm-in .18s ease}
+.dmenu[hidden]{display:none}
+@keyframes dm-in{from{opacity:0;transform:translateY(-6px)}}
+.dm-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:2px 6px 8px;font-size:13px;font-weight:750}
+.dm-h small{font-weight:500;color:var(--muted);font-size:11.5px}
+.dm-o{display:flex;align-items:center;gap:11px;width:100%;text-align:left;font:inherit;color:var(--text);background:transparent;border:1px solid transparent;border-radius:12px;padding:7px 8px;cursor:pointer}
+.dm-o:hover{background:var(--surface-2)}
+.dm-o[aria-checked="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.dm-o:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.dm-o b{display:block;font-size:14px;font-weight:700;line-height:1.25}
+.dm-o small{display:block;font-size:12px;color:var(--muted);line-height:1.3}
+.dm-sw{flex:0 0 auto;width:46px;height:34px;border-radius:8px;border:1px solid var(--line);display:grid;place-items:center;font-size:15px;font-weight:700;position:relative;overflow:hidden}
+.dm-sw i{position:absolute;right:4px;bottom:4px;width:9px;height:9px;border-radius:50%}
+.dm-sw.multi{background:linear-gradient(135deg,#1f3127 0 25%,#0a0f0c 25% 50%,#f4eddd 50% 75%,#110a22 75%)}
+.dm-sw.multi::after{content:"S1–S8";font-size:9.5px;font-weight:800;color:#fff;background:rgba(0,0,0,.45);padding:1px 4px;border-radius:4px}
+.dm-note{margin:8px 6px 2px;font-size:12px;color:var(--muted);line-height:1.4}
+.dm-mode{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 6px 0;padding-top:10px;border-top:1px solid var(--line);font-size:13px;font-weight:700}
 
 /* ---------- idioma: <t-es>/<t-en> (HTML) y .l-es/.l-en (SVG) ---------- */
 html[data-lang="en"] t-es,html[data-lang="en"] .l-es,

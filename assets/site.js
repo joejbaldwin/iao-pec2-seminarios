@@ -41,17 +41,111 @@
     if (t) return t === "dark";
     return matchMedia("(prefers-color-scheme: dark)").matches;
   }
-  if (themeBtn) {
-    themeBtn.addEventListener("click", function () {
-      var next = isDark() ? "light" : "dark";
-      root.setAttribute("data-theme", next);
-      store("pec2-theme", next);
-      document.dispatchEvent(new Event("themechange"));
-    });
+  function setTheme(next) {
+    root.setAttribute("data-theme", next);
+    store("pec2-theme", next);
+    document.dispatchEvent(new Event("themechange"));
   }
+  if (themeBtn) themeBtn.addEventListener("click", function () { setTheme(isDark() ? "light" : "dark"); });
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function () {
     document.dispatchEvent(new Event("themechange"));
   });
+
+  /* ----- diseño: colores, letra y fondo (menú 🎨). Se guarda en este navegador. -----
+     Los estilos están en designs.css. "auto" = uno por seminario (DMAP, definido en el
+     <head> de cada página para que no parpadee al cargar). */
+  var DMAP = window.DMAP || { s1: "pizarra", s2: "oceano", s3: "terminal", s4: "papel", s5: "neon", s6: "papel", s7: "neon", s8: "oceano" };
+  var DESIGNS = [
+    { id: "original", t: ["Original", "Original"], d: ["El de siempre: limpio y neutro", "The usual: clean and neutral"],
+      c: [["#f6f5f1", "#1c1c21", "#4053d6"], ["#121316", "#ececf0", "#8c98ff"]], f: "system-ui,sans-serif" },
+    { id: "auto", t: ["Uno por seminario", "One per seminar"], d: ["Cada seminario con su propio estilo: más fácil de recordar", "Each seminar has its own style, so it's easier to remember"] },
+    { id: "papel", t: ["Papel", "Paper"], d: ["Cuaderno con letra de libro", "Notebook with book type"],
+      c: [["#f4eddd", "#2b2418", "#1f4fa3"], ["#1c1914", "#efe6d4", "#9db9ff"]], f: "'Iowan Old Style',Charter,'Palatino Linotype',Georgia,serif" },
+    { id: "pizarra", t: ["Pizarra", "Board"], d: ["Pizarra blanca; de tiza en modo oscuro", "Whiteboard; chalkboard in dark mode"],
+      c: [["#f3f5f3", "#1d2733", "#1458b0"], ["#1f3127", "#eef2ea", "#ffe08a"]], f: "'Segoe Print','Ink Free','Chalkboard SE','Comic Sans MS',sans-serif" },
+    { id: "terminal", t: ["Terminal", "Terminal"], d: ["Consola retro, títulos monoespaciados", "Retro console, monospaced headings"],
+      c: [["#f3f7ee", "#16301e", "#0b6a92"], ["#0a0f0c", "#cfe8d4", "#5ad6ff"]], f: "ui-monospace,Consolas,Menlo,monospace" },
+    { id: "neon", t: ["Neón", "Neon"], d: ["Synthwave con brillo", "Glowing synthwave"],
+      c: [["#fbf5ff", "#22113a", "#a8107f"], ["#110a22", "#f4ecff", "#ff66d4"]], f: "'Avenir Next','Century Gothic','Trebuchet MS',sans-serif" },
+    { id: "oceano", t: ["Océano", "Ocean"], d: ["Azules y verdes tranquilos", "Calm blues and greens"],
+      c: [["#e9f3f4", "#0d2a33", "#0a6a80"], ["#061a22", "#e3f4f6", "#5ed6e8"]], f: "Seravek,'Gill Sans','Gill Sans MT','Trebuchet MS',sans-serif" }
+  ];
+  var sem = document.body.getAttribute("data-sem") || "";
+  function dById(id) { return DESIGNS.filter(function (x) { return x.id === id; })[0]; }
+  function dPref() { var p = store("pec2-design"); return dById(p) ? p : "original"; }
+  function dResolve(p) { return p === "auto" ? (DMAP[sem] || "original") : p; }
+  function setDesign(p) {
+    var r = dResolve(p);
+    if (r === "original") root.removeAttribute("data-design"); else root.setAttribute("data-design", r);
+  }
+  setDesign(dPref()); // por si el <head> no pudo leer localStorage
+
+  var dBtn = null, dMenu = null;
+  if (themeBtn) {
+    dBtn = document.createElement("button");
+    dBtn.type = "button"; dBtn.className = "btn sm"; dBtn.id = "design";
+    dBtn.setAttribute("aria-haspopup", "true"); dBtn.setAttribute("aria-expanded", "false");
+    dBtn.setAttribute("aria-controls", "dmenu");
+    dBtn.setAttribute("aria-label", "Diseño"); dBtn.setAttribute("data-aria-en", "Design");
+    dBtn.innerHTML = '<span aria-hidden="true">🎨</span>';
+    themeBtn.parentNode.insertBefore(dBtn, themeBtn);
+    dMenu = document.createElement("div");
+    dMenu.className = "dmenu"; dMenu.id = "dmenu"; dMenu.hidden = true;
+    dMenu.setAttribute("role", "radiogroup");
+    themeBtn.parentNode.appendChild(dMenu);
+  }
+  function drawMenu() {
+    if (!dMenu) return;
+    var p = dPref(), k = isDark() ? 1 : 0;
+    var h = '<p class="dm-h"><span>' + L("Diseño", "Design") + "</span><small>" + L("se guarda en este navegador", "saved in this browser") + "</small></p>";
+    DESIGNS.forEach(function (x) {
+      var sw = x.c
+        ? '<span class="dm-sw" aria-hidden="true" style="background:' + x.c[k][0] + ";color:" + x.c[k][1] + ";font-family:" + x.f + '">Aa<i style="background:' + x.c[k][2] + '"></i></span>'
+        : '<span class="dm-sw multi" aria-hidden="true"></span>';
+      h += '<button type="button" class="dm-o" role="radio" data-d="' + x.id + '" aria-checked="' + (x.id === p) + '" tabindex="' + (x.id === p ? 0 : -1) + '">' +
+        sw + "<span><b>" + L(x.t[0], x.t[1]) + "</b><small>" + L(x.d[0], x.d[1]) + "</small></span></button>";
+    });
+    var note;
+    if (p === "auto" && sem) { var r = dById(dResolve(p)); note = L("Este seminario: ", "This seminar: ") + "<b>" + L(r.t[0], r.t[1]) + "</b>."; }
+    else if (p === "auto") note = L("La portada usa el original; cada seminario, el suyo.", "The home page uses the original; each seminar uses its own.");
+    else note = L("Cada diseño tiene versión clara y oscura.", "Each design has a light and a dark version.");
+    var dk = isDark();
+    h += '<div class="dm-mode"><span>' + L("Modo", "Mode") + '</span><div class="seg">' +
+      '<button type="button" class="btn sm' + (dk ? "" : " on") + '" data-m="light" aria-pressed="' + !dk + '">☀ ' + L("Claro", "Light") + "</button>" +
+      '<button type="button" class="btn sm' + (dk ? " on" : "") + '" data-m="dark" aria-pressed="' + dk + '">☾ ' + L("Oscuro", "Dark") + "</button></div></div>";
+    dMenu.innerHTML = h + '<p class="dm-note">' + note + "</p>";
+    dMenu.setAttribute("aria-label", L("Diseño", "Design"));
+  }
+  function menuOpen(o) {
+    if (!dMenu) return;
+    dMenu.hidden = !o;
+    dBtn.setAttribute("aria-expanded", o ? "true" : "false");
+    if (o) { drawMenu(); var c = dMenu.querySelector('[aria-checked="true"]'); if (c) c.focus(); }
+  }
+  if (dMenu) {
+    dBtn.addEventListener("click", function () { menuOpen(dMenu.hidden); });
+    dMenu.addEventListener("click", function (e) {
+      var m = e.target.closest("[data-m]");
+      if (m) { setTheme(m.dataset.m); var mb = dMenu.querySelector('[data-m="' + m.dataset.m + '"]'); if (mb) mb.focus(); return; }
+      var b = e.target.closest(".dm-o"); if (!b) return;
+      store("pec2-design", b.dataset.d);
+      setDesign(b.dataset.d);
+      document.dispatchEvent(new Event("themechange"));
+      drawMenu();
+      var c = dMenu.querySelector('[data-d="' + b.dataset.d + '"]'); if (c) c.focus();
+    });
+    dMenu.addEventListener("keydown", function (e) {
+      var os = Array.prototype.slice.call(dMenu.querySelectorAll(".dm-o")), i = os.indexOf(document.activeElement);
+      if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+        e.preventDefault();
+        var n = os[(i + (e.key === "ArrowDown" ? 1 : os.length - 1)) % os.length]; if (n) n.focus();
+      }
+    });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !dMenu.hidden) { menuOpen(false); dBtn.focus(); } });
+    document.addEventListener("click", function (e) { if (!dMenu.hidden && e.target.isConnected && !dMenu.contains(e.target) && !dBtn.contains(e.target)) menuOpen(false); });
+    document.addEventListener("themechange", function () { if (!dMenu.hidden) drawMenu(); });
+    document.addEventListener("langchange", function () { if (!dMenu.hidden) drawMenu(); });
+  }
 
   /* ----- pestañas ----- */
   var tabs = document.getElementById("tabs");

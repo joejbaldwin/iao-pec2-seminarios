@@ -192,6 +192,7 @@ table.vs td{width:40%}
 .pi small{font-weight:600;font-size:11px}
 .pi.pre{background:var(--accent-soft);color:var(--accent)}
 .pi.post{background:var(--warn-soft);color:var(--warn)}
+@media (max-width:440px){.pipe{font-size:11px;gap:2px}.pn{padding:5px 6px}.pi{padding:3px 5px}.pi small{font-size:10px}}
 
 /* equidad */
 .notation{display:flex;flex-wrap:wrap;gap:8px}

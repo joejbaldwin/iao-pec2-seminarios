@@ -75,7 +75,7 @@
 .ch-txt .hd{font-weight:750}
 .ch-txt .ans{text-decoration:underline 2px;text-underline-offset:4px}
 .ch-mk{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 4px;border-radius:9px;font-size:11px;font-weight:800;color:#fff;margin:0 3px 0 1px;vertical-align:1px;line-height:1}
-.ch-mk.m0{background:var(--accent)}
+.ch-mk.m0{background:var(--accent);color:var(--surface)}
 .ch-mk.m1{background:var(--up)}
 .ch-mk.m2{background:var(--warn)}
 :root[data-theme="dark"] .ch-mk{color:#121316}
