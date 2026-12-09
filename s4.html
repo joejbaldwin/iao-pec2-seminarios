@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S4 · Actividades, emociones y comportamiento</title>
+<meta name="description" content="PEC 2 · Seminario 04: reconocimiento de actividades (HAR), emociones y comportamiento. Etiquetas y su validez, sensores, cómo funcionan, rendimiento frente a validez, generalización y qué debe considerar una organización (Reglamento europeo de IA). Resumen visual con test.">
+<script>window.DMAP={s1:"pizarra",s2:"oceano",s3:"terminal",s4:"papel",s5:"neon",s6:"papel",s7:"neon",s8:"oceano"};try{var d=document.documentElement,g=function(k){var v=localStorage.getItem(k);return v?JSON.parse(v):null},t=g("pec2-theme"),l=g("pec2-lang"),s=g("pec2-design"),m=location.pathname.match(/(s\d)\.html$/);if(t)d.setAttribute("data-theme",t);if(l==="en"){d.setAttribute("data-lang","en");d.lang="en"}if(s==="auto")s=m?DMAP[m[1]]:null;if(s&&s!=="original")d.setAttribute("data-design",s)}catch(e){}document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="assets/site.css?v=10">
+<link rel="stylesheet" href="assets/designs.css?v=10">
+<link rel="stylesheet" href="assets/s4.css?v=10">
+</head>
+<body data-sem="s4" data-title-en="S4 · Activities, emotions and behaviour">
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html">PEC 2 · <span><t-es>Seminarios</t-es><t-en>Seminars</t-en></span></a>
+    <nav class="tabs" id="tabs" aria-label="Seminarios" data-aria-en="Seminars"></nav>
+    <div class="top-act">
+      <a class="btn sm" href="https://joejbaldwin.github.io/iao-pec2-quiz/" target="_blank" rel="noopener"><t-es>Test <span class="xs-hide">PEC 2 </span>↗</t-es><t-en><span class="xs-hide">PEC 2 </span>Quiz ↗</t-en></a>
+      <button class="btn sm lang" id="lang" aria-label="Idioma / Language"><b class="lg-es">ES</b><b class="lg-en">EN</b></button>
+      <button class="btn sm" id="theme" aria-label="Cambiar tema claro u oscuro" data-aria-en="Toggle light or dark theme">◐</button>
+    </div>
+  </div>
+  <div class="prog"><i id="prog"></i></div>
+</header>
+
+<main>
+
+<!-- ============ PORTADA ============ -->
+<section class="hero">
+  <div class="eyebrow"><t-es>Seminario 04 · PEC 2</t-es><t-en>Seminar 04 · PEC 2</t-en></div>
+  <h1><t-es>¿Puede la IA reconocer lo que hacemos y lo que sentimos?</t-es><t-en>Can AI recognise what we do and what we feel?</t-en></h1>
+  <p class="lead"><t-es>La idea en una frase: estos sistemas no leen acciones ni emociones, sino señales (una aceleración, una cara, una voz) que traducen a una etiqueta, así que acertar la etiqueta sirve de poco si la etiqueta no representa bien el fenómeno. Por eso podemos confiar bastante más en que detecten una caída que en que detecten el enfado.</t-es><t-en>The idea in one sentence: these systems don't read actions or emotions, but signals (an acceleration, a face, a voice) that they turn into a label, so getting the label right is worth little if the label doesn't represent the phenomenon well. That's why we can trust them far more to detect a fall than to detect anger.</t-en></p>
+  <t-en><p class="muted" style="font-size:14px;margin:-4px 0 14px">The PEC is in Spanish, so key exam terms stay in Spanish in grey, e.g. label <i class="esx">etiqueta</i>.</p></t-en>
+  <div class="chips"><span class="chip">≈ 10 min</span><span class="chip"><t-es>6 preguntas guía</t-es><t-en>6 guiding questions</t-en></span><span class="chip"><t-es>20 preguntas tipo test</t-es><t-en>20 multiple-choice questions</t-en></span></div>
+  <nav class="toc" aria-label="Secciones" data-aria-en="Sections">
+    <a href="#dominios"><span>01</span><t-es>Hacer frente a sentir</t-es><t-en>Doing vs feeling</t-en></a>
+    <a href="#senales"><span>02</span><t-es>Sensores y señales</t-es><t-en>Sensors and signals</t-en></a>
+    <a href="#funcionan"><span>03</span><t-es>Cómo funcionan</t-es><t-en>How they work</t-en></a>
+    <a href="#validez"><span>04</span><t-es>Rendimiento frente a validez</t-es><t-en>Performance vs validity</t-en></a>
+    <a href="#generalizar"><span>05</span><t-es>Fuera del laboratorio</t-es><t-en>Outside the lab</t-en></a>
+    <a href="#implantar"><span>06</span><t-es>Antes de implantarlo</t-es><t-en>Before deploying it</t-en></a>
+    <a href="#trampas"><span>07</span><t-es>Trampas</t-es><t-en>Pitfalls</t-en></a>
+    <a href="#quiz"><span>08</span><t-es>Test</t-es><t-en>Quiz</t-en></a>
+  </nav>
+</section>
+
+<div class="g2" style="margin-top:22px">
+  <div class="card reveal essentials">
+    <h4><t-es>Lo esencial en 30 segundos</t-es><t-en>The essentials in 30 seconds</t-en></h4>
+    <ol class="ess">
+      <li><t-es>Reconocer una <b>actividad</b> (caminar, caerse) es clasificar un movimiento que se puede medir y comprobar, mientras que reconocer una <b>emoción</b> es inferir un estado interno a partir de señales externas. Por eso la etiqueta de una emoción siempre es indirecta: actuada, puesta por un anotador o declarada por la propia persona.</t-es><t-en>Recognising an <b>activity</b> (walking, falling) means classifying a movement that can be measured and checked, whereas recognising an <b>emotion</b> means inferring an internal state from external signals. That's why an emotion's label is always indirect: acted, given by an annotator or reported by the person themselves.</t-en></li>
+      <li><t-es>Las actividades se captan con <b>sensores inerciales</b>, <b>pose</b> o <b>vídeo</b>, y las emociones con la <b>cara</b>, la <b>voz</b> o <b>señales fisiológicas</b>. Un sensor menos invasivo reduce riesgos de privacidad, aunque no garantiza el anonimato.</t-es><t-en>Activities are captured with <b>inertial sensors</b>, <b>pose</b> or <b>video</b>, and emotions with the <b>face</b>, the <b>voice</b> or <b>physiological signals</b>. A less invasive sensor reduces privacy risks, although it doesn't guarantee anonymity.</t-en></li>
+      <li><t-es>Casi todos siguen el mismo esquema de captar la señal, preprocesarla, extraer características y clasificar. El aprendizaje profundo aprende solo las características y la fusión combina varias señales, pero ninguna de las dos cosas arregla una etiqueta que no representa el fenómeno.</t-es><t-en>Almost all of them follow the same scheme of capturing the signal, preprocessing it, extracting features and classifying. Deep learning learns the features by itself and fusion combines several signals, but neither of them fixes a label that doesn't represent the phenomenon.</t-en></li>
+      <li><t-es>El <b>rendimiento predictivo</b> dice cuánto coincide el modelo con sus etiquetas y la <b>validez de la inferencia</b>, si esas etiquetas son el fenómeno real. Para evaluar bien hay que mirar las métricas por clase, no solo la exactitud, y probar con personas, sensores y entornos distintos de los del entrenamiento.</t-es><t-en><b>Predictive performance</b> says how closely the model matches its labels, and <b>inference validity</b> says whether those labels are the real phenomenon. Evaluating properly means looking at per-class metrics rather than accuracy alone, and testing with people, sensors and settings that differ from the training ones.</t-en></li>
+      <li><t-es>Antes de implantarlo, una organización debe preguntarse qué infiere el sistema, qué cuesta cada error y a quién, y qué dice la ley. El Reglamento europeo de IA <b>prohíbe</b> inferir emociones en el trabajo y la educación (salvo por motivos médicos o de seguridad) y considera de <b>alto riesgo</b> usar el reconocimiento de actividades para vigilar o evaluar a trabajadores.</t-es><t-en>Before deploying one, an organisation should ask what the system infers, what each error costs and who pays for it, and what the law says. The EU AI Act <b>prohibits</b> inferring emotions at work and in education (except for medical or safety reasons) and treats using activity recognition to monitor or assess workers as <b>high risk</b>.</t-en></li>
+    </ol>
+  </div>
+  <div class="card reveal" id="guia">
+    <h4><t-es>Preguntas guía del profesor</t-es><t-en>The professor's guiding questions</t-en></h4>
+    <ol class="guide">
+      <li><span class="tag">P1</span> <t-es>Diferencias entre reconocer actividades y emociones, y la dificultad de conseguir datos y etiquetas.</t-es><t-en>Differences between recognising activities and emotions, and how hard it is to get data and labels.</t-en> <a href="#dominios">01</a></li>
+      <li><span class="tag">P2</span> <t-es>Sensores y señales: posibilidades, ventajas y limitaciones.</t-es><t-en>Sensors and signals: possibilities, advantages and limitations.</t-en> <a href="#senales">02</a></li>
+      <li><span class="tag">P3</span> <t-es>Cómo funcionan: etapas, técnicas de aprendizaje y combinación de fuentes.</t-es><t-en>How they work: stages, learning techniques and combining sources.</t-en> <a href="#funcionan">03</a></li>
+      <li><span class="tag">P4</span> <t-es>Rendimiento predictivo frente a validez de las inferencias, y cómo evaluar.</t-es><t-en>Predictive performance vs the validity of the inferences, and how to evaluate.</t-en> <a href="#validez">04</a></li>
+      <li><span class="tag">P5</span> <t-es>Generalización y fiabilidad en condiciones distintas de las del entrenamiento.</t-es><t-en>Generalisation and reliability in conditions unlike the training ones.</t-en> <a href="#generalizar">05</a></li>
+      <li><span class="tag">P6</span> <t-es>Qué debe considerar una organización antes de implantarlo: límites, errores y riesgos.</t-es><t-en>What an organisation should consider before deploying one: limits, errors and risks.</t-en> <a href="#implantar">06</a></li>
+    </ol>
+    <div class="note small" style="margin-bottom:0"><p><t-es><b>Aclaración del profesorado:</b> un buen rendimiento predictivo no garantiza que las etiquetas representen el fenómeno, combinar señales o usar modelos más complejos tampoco lo resuelve necesariamente, y los sensores menos invasivos reducen riesgos de privacidad sin garantizar el anonimato.</t-es><t-en><b>Teaching staff's clarification:</b> good predictive performance doesn't guarantee that the labels represent the phenomenon, combining signals or using more complex models doesn't necessarily solve that either, and less invasive sensors reduce privacy risks without guaranteeing anonymity.</t-en></p></div>
+  </div>
+</div>
+
+<!-- ============ 01 HACER FRENTE A SENTIR ============ -->
+<section class="sec" id="dominios">
+  <header class="sec-h"><span class="sec-n">01</span><div><h2><t-es>Lo que hacemos frente a lo que sentimos</t-es><t-en>What we do vs what we feel</t-en></h2><div class="tags"><a class="tag" href="#guia">P1</a></div></div></header>
+
+  <p><t-es>Los sistemas que reconocen actividades y emociones ya se usan en el cuidado de mayores, la seguridad laboral, la atención al cliente y la automoción. Los dos problemas parecen el mismo, porque en ambos un modelo recibe una señal y devuelve una etiqueta, pero se diferencian en algo esencial: lo que esa etiqueta representa.</t-es><t-en>Systems that recognise activities and emotions are already used in elderly care, workplace safety, customer service and the car industry. The two problems look the same, because in both a model receives a signal and returns a label, but they differ in something essential: what that label represents.</t-en></p>
+
+  <div class="g2">
+    <div class="card dom dom-a reveal">
+      <h4><span class="dom-ic" aria-hidden="true">🏃</span><t-es>Actividades (HAR)</t-es><t-en>Activities (HAR)</t-en></h4>
+      <p><t-es>El reconocimiento de actividades humanas (<i>Human Activity Recognition</i>) describe acciones físicas con magnitudes mecánicas, como la aceleración del tronco o la posición de los brazos. Gracias a eso su etiqueta es <b>relativamente objetiva y verificable</b>, porque se puede contrastar con un protocolo o con el vídeo de la sesión, aunque tampoco es perfecta.</t-es><t-en>Human Activity Recognition describes physical actions with mechanical quantities, such as the acceleration of the torso or the position of the arms. Thanks to that its label is <b>relatively objective and verifiable</b>, because it can be checked against a protocol or the session video, although it isn't perfect either.</t-en></p>
+    </div>
+    <div class="card dom dom-e reveal">
+      <h4><span class="dom-ic" aria-hidden="true">🙂</span><t-es>Emociones y estados internos</t-es><t-en>Emotions and internal states</t-en></h4>
+      <p><t-es>El reconocimiento emocional parte de la cara, la voz o el pulso para inferir algo que no se ve. Su etiqueta nunca es un acceso directo a lo que siente la persona, sino lo que se pidió a un actor, lo que cree ver un anotador o lo que la persona declara, y por eso su <b>validez es discutida</b>.</t-es><t-en>Emotion recognition starts from the face, the voice or the pulse to infer something that can't be seen. Its label is never direct access to what the person feels, but what an actor was asked to perform, what an annotator thinks they see or what the person reports, which is why its <b>validity is disputed</b>.</t-en></p>
+    </div>
+  </div>
+
+  <div class="card defs reveal">
+    <div class="def"><span class="def-k">≈</span><div><b><t-es>Rendimiento predictivo</t-es><t-en>Predictive performance</t-en></b><t-en> <i class="esx">rendimiento predictivo</i></t-en><p><t-es>Hasta qué punto el modelo reproduce correctamente las etiquetas con las que se evalúa.</t-es><t-en>How well the model reproduces the labels it is evaluated against.</t-en></p></div></div>
+    <div class="def"><span class="def-k">≡</span><div><b><t-es>Validez de la inferencia</t-es><t-en>Inference validity</t-en></b><t-en> <i class="esx">validez de la inferencia</i></t-en><p><t-es>Hasta qué punto esas etiquetas representan realmente el fenómeno que queremos reconocer.</t-es><t-en>How far those labels really represent the phenomenon we want to recognise.</t-en></p></div></div>
+    <p class="def-foot"><t-es>Un modelo puede acertar casi todas sus etiquetas y, aun así, medir mal lo que nos importa. Esa diferencia recorre todo el seminario y es justo lo que subraya la aclaración del profesorado.</t-es><t-en>A model can get almost all its labels right and still measure badly what we care about. That gap runs through the whole seminar, and it's exactly what the teaching staff's clarification stresses.</t-en></p>
+  </div>
+
+  <h3><t-es>Pruébalo: ¿cuántos saltos hay desde la señal?</t-es><t-en>Try it: how many leaps from the signal?</t-en></h3>
+  <p class="small"><t-es>Cada sistema parte de una señal medida y llega a una conclusión sobre una persona. Elige un caso de la wiki y mira qué pasos se pueden comprobar y cuáles son inferencias discutidas: cuantos más saltos discutidos hay, menos validez tiene la conclusión.</t-es><t-en>Each system starts from a measured signal and reaches a conclusion about a person. Pick a case from the wiki and see which steps can be checked and which are disputed inferences: the more disputed leaps there are, the less valid the conclusion.</t-en></p>
+  <div class="card lad" id="lad">
+    <div class="seg" id="lad-seg">
+      <button class="btn sm on" data-c="fall"><t-es>Caída · Apple Watch</t-es><t-en>Fall · Apple Watch</t-en></button>
+      <button class="btn sm" data-c="drowsy"><t-es>Sueño al volante · Tesla</t-es><t-en>Drowsy driver · Tesla</t-en></button>
+      <button class="btn sm" data-c="cust"><t-es>Cliente frustrado · Cogito</t-es><t-en>Frustrated customer · Cogito</t-en></button>
+      <button class="btn sm" data-c="hire"><t-es>Candidato · HireVue</t-es><t-en>Candidate · HireVue</t-en></button>
+    </div>
+    <ol class="lad-row" id="lad-row" aria-live="polite"></ol>
+    <div class="legend lad-leg"><span><i class="lk ok"></i><t-es>se puede comprobar</t-es><t-en>can be checked</t-en></span><span><i class="lk mid"></i><t-es>salto con matices</t-es><t-en>leap with caveats</t-en></span><span><i class="lk bad"></i><t-es>inferencia discutida</t-es><t-en>disputed inference</t-en></span><span><i class="lk act"></i><t-es>acción</t-es><t-en>action</t-en></span></div>
+    <p class="msg" id="lad-msg"></p>
+  </div>
+
+  <h3><t-es>¿Quién pone la etiqueta?</t-es><t-en>Who provides the label?</t-en></h3>
+  <p class="small"><t-es>Para entrenar un modelo hacen falta ejemplos etiquetados, y cada forma de conseguirlos mide algo distinto. Toca un dataset y fíjate en la segunda línea, porque es lo que el modelo aprende a predecir de verdad.</t-es><t-en>Training a model needs labelled examples, and each way of getting them measures something different. Tap a dataset and look at the second line, because that's what the model really learns to predict.</t-en></p>
+  <div class="card lab" id="lab">
+    <div class="lab-groups">
+      <div><span class="lbl"><t-es>Emociones</t-es><t-en>Emotions</t-en></span><div class="lab-chips" data-g="e"></div></div>
+      <div><span class="lbl"><t-es>Actividades</t-es><t-en>Activities</t-en></span><div class="lab-chips" data-g="a"></div></div>
+    </div>
+    <div class="lab-out" id="lab-out" aria-live="polite"></div>
+  </div>
+  <div class="key reveal"><p><t-es><b>Para el examen:</b> en los dos dominios la etiqueta la pone una persona o un protocolo, y en ninguno es perfecta, pero no fallan de la misma manera. En actividades cuesta decidir dónde empieza y acaba cada acción y faltan ejemplos de eventos raros como las caídas, mientras que en emociones la etiqueta mide algo distinto de lo que la persona siente. Por eso el modelo aprende a predecir la etiqueta, no necesariamente la emoción.</t-es><t-en><b>For the exam:</b> in both domains the label comes from a person or a protocol, and in neither is it perfect, but they don't fail in the same way. With activities it's hard to decide where each action starts and ends, and rare events such as falls are scarce, whereas with emotions the label measures something other than what the person feels. That's why the model learns to predict the label, not necessarily the emotion.</t-en></p></div>
+
+  <h3><t-es>Qué se reconoce exactamente</t-es><t-en>What exactly is recognised</t-en></h3>
+  <p class="small"><t-es>Antes de entrenar un sistema emocional hay que decidir cómo se describe una emoción. Ekman defiende un conjunto reducido de <b>emociones básicas</b> (ira, asco, miedo, alegría, tristeza y sorpresa), un enfoque categórico que encaja bien con la clasificación y sus métricas. Russell propone en cambio un enfoque <b>dimensional</b>, en el que cada estado es un punto en dos ejes, la valencia (de desagradable a agradable) y la activación (de calmado a excitado), que recoge más matices aunque hace más difícil etiquetar.</t-es><t-en>Before training an emotion system you have to decide how to describe an emotion. Ekman argues for a small set of <b>basic emotions</b> (anger, disgust, fear, joy, sadness and surprise), a categorical approach that fits classification and its metrics well. Russell instead proposes a <b>dimensional</b> approach, where each state is a point on two axes, valence <i class="esx">valencia</i> (unpleasant to pleasant) and arousal <i class="esx">activación</i> (calm to excited), which captures more nuance but makes labelling harder.</t-en></p>
+  <div class="card circ" id="circ">
+    <svg class="circ-svg" id="circ-svg" viewBox="0 0 300 300" role="img" aria-label="Plano de valencia y activación con las seis emociones básicas de Ekman y un punto que se puede mover" data-aria-en="Valence–arousal plane with Ekman's six basic emotions and a movable point"></svg>
+    <div class="circ-out">
+      <p class="small muted" style="margin:0 0 8px"><t-es>Toca o arrastra en el plano para elegir un estado.</t-es><t-en>Tap or drag on the plane to choose a state.</t-en></p>
+      <div id="circ-out" aria-live="polite"></div>
+    </div>
+  </div>
+  <p class="muted small" style="margin-top:6px"><t-es>Ilustrativo: la posición de cada emoción básica en el plano es aproximada.</t-es><t-en>Illustrative: each basic emotion's position on the plane is approximate.</t-en></p>
+
+  <p class="small" style="margin-top:14px"><t-es>En actividades, lo que se reconoce se organiza en tres niveles según su duración y su abstracción. Cuanto más largo es el nivel, más sub-acciones contiene y más difícil es decidir dónde empieza y dónde termina cada una.</t-es><t-en>With activities, what is recognised is organised into three levels by duration and abstraction. The longer the level, the more sub-actions it contains and the harder it is to decide where each one starts and ends.</t-en></p>
+  <div class="card lv reveal" role="img" aria-label="Tres niveles de actividad sobre una escala de tiempo logarítmica" data-aria-en="Three activity levels on a logarithmic time scale">
+    <div class="lv-row"><div class="lv-name"><b>1</b> <t-es>Gestos atómicos</t-es><t-en>Atomic gestures</t-en><small><t-es>extender el codo, girar la muñeca</t-es><t-en>extending the elbow, turning the wrist</t-en></small></div><div class="lv-track"><i class="lv-bar" style="left:7.4%;width:20.1%"></i></div></div>
+    <div class="lv-row"><div class="lv-name"><b>2</b> <t-es>Acciones y vida diaria</t-es><t-en>Actions and daily living</t-en><small><t-es>caminar, sentarse, caerse</t-es><t-en>walking, sitting down, falling</t-en></small></div><div class="lv-track"><i class="lv-bar" style="left:27.5%;width:39.2%"></i></div></div>
+    <div class="lv-row"><div class="lv-name"><b>3</b> <t-es>Actividades complejas</t-es><t-en>Complex activities</t-en><small><t-es>ensamblar piezas, preparar un pedido</t-es><t-en>assembling parts, picking an order</t-en></small></div><div class="lv-track"><i class="lv-bar fade" style="left:66.7%;width:33.3%"></i></div></div>
+    <div class="lv-row lv-ax"><div class="lv-name"></div><div class="lv-track"><span style="left:7.4%">0,5 s</span><span style="left:27.5%">2 s</span><span style="left:66.7%">30 s</span><span style="left:100%">5 min</span></div></div>
+  </div>
+</section>
+
+<!-- ============ 02 SENSORES Y SEÑALES ============ -->
+<section class="sec" id="senales">
+  <header class="sec-h"><span class="sec-n">02</span><div><h2><t-es>Sensores y señales</t-es><t-en>Sensors and signals</t-en></h2><div class="tags"><a class="tag" href="#guia">P2</a></div></div></header>
+
+  <p><t-es>Ningún sensor mide directamente una actividad o una emoción: cada uno capta una señal con sus propias limitaciones, y elegirlo es decidir a la vez qué se podrá reconocer y cuánto se expone a las personas.</t-es><t-en>No sensor measures an activity or an emotion directly: each one captures a signal with its own limitations, and choosing one means deciding at the same time what can be recognised and how much people are exposed.</t-en></p>
+
+  <h3 style="margin-top:0"><t-es>Para emociones: la cara, la voz y el cuerpo</t-es><t-en>For emotions: the face, the voice and the body</t-en></h3>
+  <div class="g3 stagger">
+    <div class="card mini"><h4><t-es>Expresión facial</t-es><t-en>Facial expression</t-en></h4><p><t-es>Mide los movimientos del rostro (unidades de acción FACS), pero un mismo gesto puede significar cosas distintas y la imagen depende de la cámara, la luz y la postura.</t-es><t-en>It measures facial movements (FACS action units), but the same gesture can mean different things and the image depends on the camera, the lighting and the pose.</t-en></p></div>
+    <div class="card mini"><h4><t-es>Voz</t-es><t-en>Voice</t-en></h4><p><t-es>Mide el tono, el volumen, el ritmo y el espectro del audio, lo que la hace depender del idioma, del hablante y del ruido.</t-es><t-en>It measures the pitch, volume, rhythm and spectrum of the audio, which makes it depend on the language, the speaker and the noise.</t-en></p></div>
+    <div class="card mini"><h4><t-es>Señales fisiológicas</t-es><t-en>Physiological signals</t-en></h4><p><t-es>Ritmo cardíaco, conductividad de la piel o EEG. Requieren sensores en contacto con el cuerpo y suelen informar mejor de la <b>activación</b> que de la emoción concreta.</t-es><t-en>Heart rate, skin conductance or EEG. They need sensors in contact with the body and tend to say more about <b>arousal</b> than about the specific emotion.</t-en></p></div>
+  </div>
+
+  <h3><t-es>Para actividades: inercial, pose y vídeo</t-es><t-en>For activities: inertial, pose and video</t-en></h3>
+  <p class="small"><t-es>Un operario levanta una caja. Mira la misma escena con los tres tipos de señal: lo que gana cada uno en información lo suele pagar en privacidad, y al revés.</t-es><t-en>A worker lifts a box. Look at the same scene through the three kinds of signal: what each gains in information it usually pays for in privacy, and the other way round.</t-en></p>
+  <div class="card sens" id="sens">
+    <div class="sens-ctl">
+      <div class="seg" id="sens-seg">
+        <button class="btn sm on" data-s="imu"><t-es>Inercial (IMU)</t-es><t-en>Inertial (IMU)</t-en></button>
+        <button class="btn sm" data-s="pose"><t-es>Pose (esqueleto)</t-es><t-en>Pose (skeleton)</t-en></button>
+        <button class="btn sm" data-s="video"><t-es>Vídeo RGB</t-es><t-en>RGB video</t-en></button>
+      </div>
+      <div class="seg" id="sens-pos">
+        <button class="btn sm on" data-p="waist"><t-es>En la cintura</t-es><t-en>At the waist</t-en></button>
+        <button class="btn sm" data-p="wrist"><t-es>En la muñeca</t-es><t-en>At the wrist</t-en></button>
+      </div>
+    </div>
+    <div class="sens-body">
+      <svg class="sens-svg" id="sens-svg" viewBox="0 0 360 230" role="img" aria-label="La misma escena vista por el sensor elegido" data-aria-en="The same scene as seen by the chosen sensor"></svg>
+      <div class="sens-info" id="sens-info" aria-live="polite"></div>
+    </div>
+  </div>
+  <div class="warn reveal"><p><t-es><b>Menos invasivo no significa anónimo.</b> Los sensores inerciales o la pose reducen ciertos riesgos de privacidad porque no guardan caras ni fondo, pero no garantizan el anonimato: una serie de movimientos sigue siendo un dato de una persona concreta, y unida a otros datos (quién llevaba el sensor, en qué puesto, a qué hora) puede seguir identificándola.</t-es><t-en><b>Less invasive doesn't mean anonymous.</b> Inertial sensors or pose reduce certain privacy risks because they don't store faces or backgrounds, but they don't guarantee anonymity: a series of movements is still data about a specific person, and combined with other data (who wore the sensor, at which workstation, at what time) it can still identify them.</t-en></p></div>
+</section>
+
+<!-- ============ 03 CÓMO FUNCIONAN ============ -->
+<section class="sec" id="funcionan">
+  <header class="sec-h"><span class="sec-n">03</span><div><h2><t-es>Cómo funcionan</t-es><t-en>How they work</t-en></h2><div class="tags"><a class="tag" href="#guia">P3</a></div></div></header>
+
+  <p><t-es>Casi todos los sistemas siguen cuatro pasos: captan la señal, la preprocesan (localizan la cara, quitan ruido o cortan la señal en ventanas), extraen características y predicen una categoría o unos valores. Lo que ha cambiado con los años es quién elige esas características.</t-es><t-en>Almost every system follows four steps: it captures the signal, preprocesses it (finding the face, removing noise or cutting the signal into windows), extracts features and predicts a category or some values. What has changed over the years is who chooses those features.</t-en></p>
+  <div class="g2">
+    <div class="card mini reveal"><h4><t-es>Modelos clásicos</t-es><t-en>Classical models</t-en></h4><p><t-es>Un especialista elige las características (media, varianza, energía espectral…) y un clasificador como una SVM, un Random Forest o un modelo oculto de Markov decide. Funcionan con pocos datos y siguen siendo útiles cuando importan la latencia, el consumo y la privacidad en el propio dispositivo, aunque dependen de lo bien elegidas que estén las características.</t-es><t-en>A specialist chooses the features (mean, variance, spectral energy…) and a classifier such as an SVM, a Random Forest or a hidden Markov model decides. They work with little data and remain useful when latency, power use and on-device privacy matter, although they depend on how well the features were chosen.</t-en></p></div>
+    <div class="card mini reveal"><h4><t-es>Aprendizaje profundo</t-es><t-en>Deep learning</t-en></h4><p><t-es>La red descubre sola los rasgos útiles, con redes convolucionales para imágenes y redes que procesan secuencias para el audio y las señales que cambian con el tiempo (en HAR, 1D-CNN, LSTM, ST-GCN sobre pose o 3D-CNN sobre vídeo). En AffectNet superó a los métodos clásicos, pero necesita muchos más datos etiquetados y es más difícil entender cómo decide.</t-es><t-en>The network discovers the useful features by itself, with convolutional networks for images and sequence networks for audio and signals that change over time (in HAR, 1D-CNN, LSTM, ST-GCN on pose or 3D-CNN on video). On AffectNet it beat the classical methods, but it needs much more labelled data and it's harder to understand how it decides.</t-en></p></div>
+  </div>
+
+  <h3><t-es>Pruébalo: de la señal inercial a una etiqueta</t-es><t-en>Try it: from the inertial signal to a label</t-en></h3>
+  <p class="small"><t-es>Una IMU en la cintura registra a 50 Hz 24 segundos de actividad. Un filtro paso-bajo quita el ruido y separa la gravedad, la señal se corta en <b>ventanas deslizantes</b> de 2 s que se solapan al 50 %, y de cada ventana se calculan características con las que un clasificador, entrenado con caminar a ritmo normal, pone una etiqueta. Mueve la ventana para recorrer la señal.</t-es><t-en>An IMU at the waist records 24 seconds of activity at 50 Hz. A low-pass filter removes noise and separates out gravity, the signal is cut into 2 s <b>sliding windows</b> <i class="esx">ventanas deslizantes</i> that overlap by 50%, and features are computed from each window so that a classifier, trained on walking at a normal pace, can give it a label. Move the window along the signal.</t-en></p>
+  <div class="card har" id="har">
+    <svg class="har-sig" id="har-sig" viewBox="0 0 340 190" role="img" aria-label="Señal de aceleración en dos ejes durante 24 segundos, con la actividad real arriba y la ventana elegida resaltada" data-aria-en="Acceleration signal on two axes over 24 seconds, with the real activity on top and the chosen window highlighted"></svg>
+    <label class="har-sl"><span class="lbl"><t-es>Ventana</t-es><t-en>Window</t-en> <b id="har-wt" class="num"></b></span><input type="range" id="har-w" min="0" max="22" value="10" aria-describedby="har-msg"></label>
+    <div class="har-low">
+      <div class="har-feat" id="har-feat"></div>
+      <div class="har-sc-wrap">
+        <svg class="har-sc" id="har-sc" viewBox="0 0 300 214" role="img" aria-label="Espacio de características: frecuencia dominante frente a energía de cada ventana" data-aria-en="Feature space: dominant frequency against energy for each window"></svg>
+      </div>
+    </div>
+    <div class="har-ctl"><button class="chk" id="har-vert" aria-pressed="false"><t-es>Añadir una característica del eje vertical</t-es><t-en>Add a vertical-axis feature</t-en></button><span class="har-acc num" id="har-acc"></span></div>
+    <p class="msg" id="har-msg" aria-live="polite"></p>
+    <p class="muted small" style="margin:0"><t-es>Ilustrativo, con señales sintéticas. Las ventanas grises cubren un segundo de cada actividad, así que no tienen una etiqueta clara y no cuentan en el acierto.</t-es><t-en>Illustrative, with synthetic signals. The grey windows cover one second of each of two activities, so they have no clear label and don't count towards the score.</t-en></p>
+  </div>
+
+  <h3><t-es>De la cara a una etiqueta</t-es><t-en>From a face to a label</t-en></h3>
+  <p class="small"><t-es>El reconocimiento facial con aprendizaje profundo sigue tres pasos. Toca cada uno para ver qué hace.</t-es><t-en>Facial recognition with deep learning follows three steps. Tap each one to see what it does.</t-en></p>
+  <div class="card fpipe" id="fpipe">
+    <div class="face-row">
+      <button class="face-st" data-i="0"><span class="face-n">0</span><b><t-es>Entrada</t-es><t-en>Input</t-en></b><small><t-es>imagen o vídeo</t-es><t-en>image or video</t-en></small></button>
+      <i class="face-ar" aria-hidden="true"></i>
+      <button class="face-st" data-i="1"><span class="face-n">1</span><b><t-es>Alinear la cara</t-es><t-en>Align the face</t-en></b><small><t-es>puntos de referencia</t-es><t-en>landmarks</t-en></small></button>
+      <i class="face-ar" aria-hidden="true"></i>
+      <button class="face-st" data-i="2"><span class="face-n">2</span><b><t-es>Red convolucional</t-es><t-en>Convolutional network</t-en></b><small><t-es>bordes, luego partes</t-es><t-en>edges, then parts</t-en></small></button>
+      <i class="face-ar" aria-hidden="true"></i>
+      <button class="face-st" data-i="3"><span class="face-n">3</span><b><t-es>Clasificar</t-es><t-en>Classify</t-en></b><small><t-es>la puntuación más alta</t-es><t-en>the highest score</t-en></small></button>
+    </div>
+    <div class="face-det">
+      <svg class="face-svg" id="face-svg" viewBox="0 0 200 150" aria-hidden="true"></svg>
+      <div id="face-txt" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <div class="g2" style="margin-top:14px">
+    <div class="card mini reveal"><h4><t-es>Voz</t-es><t-en>Voice</t-en></h4><p><t-es>Se calculan características espectrales (cómo se reparte la energía por frecuencias), prosódicas (tono y ritmo) y de calidad de la voz, y se clasifican con modelos clásicos o con redes convolucionales y recurrentes.</t-es><t-en>Spectral features (how the energy is spread across frequencies), prosodic ones (pitch and rhythm) and voice-quality ones are computed, then classified with classical models or with convolutional and recurrent networks.</t-en></p></div>
+    <div class="card mini reveal"><h4><t-es>Señales fisiológicas</t-es><t-en>Physiological signals</t-en></h4><p><t-es>Siguen un proceso parecido y son más difíciles de controlar a voluntad que un gesto, pero una sola refleja con dificultad los cambios emocionales. Barrett et al. advierten de que hoy no hay ninguna medida objetiva, sola o combinada, que identifique de forma única una emoción.</t-es><t-en>They follow a similar process and are harder to control at will than a gesture, but a single one struggles to reflect emotional changes. Barrett et al. warn that today there is no objective measure, alone or combined, that uniquely identifies an emotion.</t-en></p></div>
+  </div>
+
+  <h3><t-es>Combinar señales: fusión temprana o tardía</t-es><t-en>Combining signals: early or late fusion</t-en></h3>
+  <p class="small"><t-es>Como una sola señal dice poco, muchos sistemas son multimodales. En la <b>fusión temprana</b> se juntan las características de todas las señales antes de clasificar, y en la <b>tardía</b> cada señal tiene su propio clasificador y lo que se combina son las decisiones. DEAP, por ejemplo, combinó por fusión de decisiones el EEG, las señales periféricas y el contenido multimedia.</t-es><t-en>Since a single signal says little, many systems are multimodal. In <b>early fusion</b> <i class="esx">fusión temprana</i> the features of all the signals are joined before classifying, and in <b>late fusion</b> <i class="esx">fusión tardía</i> each signal has its own classifier and it's the decisions that are combined. DEAP, for example, combined EEG, peripheral signals and the multimedia content through decision fusion.</t-en></p>
+  <div class="card fus" id="fus">
+    <div class="seg" id="fus-seg">
+      <button class="btn sm on" data-f="early"><t-es>Fusión temprana</t-es><t-en>Early fusion</t-en></button>
+      <button class="btn sm" data-f="late"><t-es>Fusión tardía</t-es><t-en>Late fusion</t-en></button>
+    </div>
+    <svg class="fus-svg" id="fus-svg" viewBox="0 0 360 290" role="img" aria-label="Esquema de cómo se combinan cara, voz y EEG" data-aria-en="Diagram of how face, voice and EEG are combined"></svg>
+    <p class="msg" id="fus-msg"></p>
+  </div>
+  <div class="key reveal"><p><t-es><b>Para el examen:</b> combinar señales o usar un modelo más complejo puede hacer que el sistema reproduzca mejor sus etiquetas, pero todas las señales se entrenan contra la misma etiqueta. Si esa etiqueta no representa la emoción, el modelo la imitará mejor sin acercarse más a lo que la persona siente, de modo que la fusión no resuelve por sí sola el problema de validez.</t-es><t-en><b>For the exam:</b> combining signals or using a more complex model can make the system reproduce its labels better, but every signal is trained against the same label. If that label doesn't represent the emotion, the model will imitate it better without getting any closer to what the person feels, so fusion doesn't solve the validity problem on its own.</t-en></p></div>
+</section>
+
+<!-- ============ 04 RENDIMIENTO FRENTE A VALIDEZ ============ -->
+<section class="sec" id="validez">
+  <header class="sec-h"><span class="sec-n">04</span><div><h2><t-es>Rendimiento predictivo frente a validez</t-es><t-en>Predictive performance vs validity</t-en></h2><div class="tags"><a class="tag" href="#guia">P4</a></div></div></header>
+
+  <p><t-es>El rendimiento se mide comparando las predicciones con las etiquetas, y la forma más sencilla de verlo es una <b>matriz de confusión</b>. Con categorías se usan la exactitud, la precisión, el recall y el F1, y con valencia y activación el error cuadrático medio (<b>RMSE</b>) y el coeficiente de correlación de concordancia (<b>CCC</b>), que son los que usa AffectNet.</t-es><t-en>Performance is measured by comparing the predictions with the labels, and the simplest way to see it is a <b>confusion matrix</b>. With categories you use accuracy, precision, recall and F1, and with valence and arousal the root mean squared error (<b>RMSE</b>) and the concordance correlation coefficient (<b>CCC</b>), which are the ones AffectNet uses.</t-en></p>
+  <div class="g4 stagger">
+    <div class="card mini"><h4><t-es>Exactitud</t-es><t-en>Accuracy</t-en></h4><p><t-es>La proporción de aciertos sobre el total.</t-es><t-en>The share of correct answers out of the total.</t-en><t-en> <i class="esx">exactitud</i></t-en></p></div>
+    <div class="card mini"><h4><t-es>Precisión</t-es><t-en>Precision</t-en></h4><p><t-es>De lo que el modelo marca como enfado, cuánto lo es de verdad.</t-es><t-en>Of what the model flags as anger, how much really is.</t-en></p></div>
+    <div class="card mini"><h4><t-es>Recall (sensibilidad)</t-es><t-en>Recall</t-en></h4><p><t-es>De los enfados reales, cuántos detecta.</t-es><t-en>Of the real cases of anger, how many it detects.</t-en><t-en> <i class="esx">sensibilidad</i></t-en></p></div>
+    <div class="card mini"><h4>F1</h4><p><t-es>Combina precisión y recall, y cae a 0 si cualquiera de las dos es 0.</t-es><t-en>Combines precision and recall, and drops to 0 if either of them is 0.</t-en></p></div>
+  </div>
+
+  <h3><t-es>Pruébalo: un 80 % de exactitud que no detecta nada</t-es><t-en>Try it: 80% accuracy that detects nothing</t-en></h3>
+  <p class="small"><t-es>El ejemplo de la wiki tiene 1.000 audios inventados, 800 neutros y 200 de enfado, y la clase que queremos detectar es el enfado. Empieza con el modelo que responde siempre «neutro» y luego prueba los otros.</t-es><t-en>The wiki's example has 1,000 made-up audio clips, 800 neutral and 200 angry, and the class we want to detect is anger. Start with the model that always answers “neutral”, then try the others.</t-en></p>
+  <div class="card cm" id="cm">
+    <div class="seg" id="cm-pre">
+      <button class="btn sm on" data-tp="0" data-fp="0"><t-es>Siempre «neutro»</t-es><t-en>Always “neutral”</t-en></button>
+      <button class="btn sm" data-tp="150" data-fp="50"><t-es>Equilibrado</t-es><t-en>Balanced</t-en></button>
+      <button class="btn sm" data-tp="190" data-fp="300"><t-es>Alarmista</t-es><t-en>Alarmist</t-en></button>
+    </div>
+    <div class="cm-sl">
+      <label><span class="lbl"><t-es>Enfados detectados</t-es><t-en>Anger detected</t-en>: <b id="cm-tpv" class="num"></b> <t-es>de 200</t-es><t-en>of 200</t-en></span><input type="range" id="cm-tp" min="0" max="200" step="5" value="0"></label>
+      <label><span class="lbl"><t-es>Falsas alarmas</t-es><t-en>False alarms</t-en>: <b id="cm-fpv" class="num"></b> <t-es>de 800</t-es><t-en>of 800</t-en></span><input type="range" id="cm-fp" min="0" max="800" step="10" value="0"></label>
+    </div>
+    <div class="cm-body">
+      <div class="cm-grid" id="cm-grid"></div>
+      <div class="cm-met" id="cm-met"></div>
+    </div>
+    <p class="msg" id="cm-msg" aria-live="polite"></p>
+  </div>
+
+  <h3><t-es>Detectar una expresión no es inferir una emoción</t-es><t-en>Detecting an expression isn't inferring an emotion</t-en></h3>
+  <p class="small"><t-es>Reconocer qué hace la cara (las comisuras suben, las cejas bajan) es visible y comprobable, y es lo que describe el sistema <b>FACS</b>. Concluir que quien sonríe está contento es lo que Barrett et al. llaman <b>inferencia inversa</b>, y para que fuera sólida exigen cuatro condiciones: fiabilidad, especificidad, generalización y validez. Su revisión concluye que no se cumplen con solidez.</t-es><t-en>Recognising what the face does (the corners of the mouth go up, the eyebrows go down) is visible and checkable, and it's what the <b>FACS</b> system describes. Concluding that someone who smiles is happy is what Barrett et al. call <b>reverse inference</b> <i class="esx">inferencia inversa</i>, and for it to be sound they require four conditions: reliability, specificity, generalisation and validity. Their review concludes that these aren't robustly met.</t-en></p>
+  <div class="card u19" id="u19">
+    <div class="seg" id="u19-seg">
+      <button class="btn sm" data-v="100"><t-es>Si el gesto «leyera» la emoción</t-es><t-en>If the gesture “read” the emotion</t-en></button>
+      <button class="btn sm on" data-v="19"><t-es>Lo observado</t-es><t-en>What was observed</t-en></button>
+    </div>
+    <div class="u19-body">
+      <div class="u19-grid" id="u19-grid" role="img" aria-label="100 casos en los que una persona vivía una emoción; resaltados, los casos en los que apareció el gesto asociado" data-aria-en="100 cases in which a person felt an emotion; highlighted, the cases in which the associated gesture appeared"></div>
+      <div class="u19-side"><div class="u19-big num" id="u19-big"></div><p class="small" id="u19-cap"></p></div>
+    </div>
+  </div>
+
+  <h3><t-es>Pruébalo: ¿qué demuestra este resultado?</t-es><t-en>Try it: what does this result prove?</t-en></h3>
+  <p class="small"><t-es>Cada tarjeta une un resultado con una conclusión. Decide si la conclusión se sostiene con ese resultado o si da un salto que el resultado no justifica.</t-es><t-en>Each card links a result to a conclusion. Decide whether the conclusion holds up on that result or whether it makes a leap the result doesn't justify.</t-en></p>
+  <div class="sort" id="sort"></div>
+
+  <h3><t-es>Cómo evaluar bien estos sistemas</t-es><t-en>How to evaluate these systems properly</t-en></h3>
+  <div class="card reveal">
+    <ul class="ticks small">
+      <li><t-es>Mirar la matriz de confusión y las <b>métricas por clase</b>, porque la exactitud sola engaña cuando unas clases son mucho más frecuentes que otras.</t-es><t-en>Look at the confusion matrix and the <b>per-class metrics</b>, because accuracy alone misleads when some classes are much more frequent than others.</t-en></li>
+      <li><t-es>Probar con datos que el modelo no conoce: con otro corpus en emociones y con <b>personas no vistas</b> (cross-subject) en actividades, y sobre todo con datos del propio entorno y de personas representativas.</t-es><t-en>Test with data the model doesn't know: another corpus for emotions and <b>unseen people</b> (cross-subject) for activities, and above all with data from the actual setting and from representative people.</t-en></li>
+      <li><t-es>Buscar pruebas independientes cuando el fabricante no publica métricas, como hizo Consumer Reports con Tesla, y tomar con cautela las cifras que comunica el propio interesado.</t-es><t-en>Look for independent tests when the manufacturer doesn't publish metrics, as Consumer Reports did with Tesla, and treat figures reported by an interested party with caution.</t-en></li>
+      <li><t-es>Separar lo demostrado de lo que solo es posible, y preguntarse siempre si la etiqueta representa el fenómeno, porque ninguna métrica responde a esa pregunta.</t-es><t-en>Separate what has been shown from what is merely possible, and always ask whether the label represents the phenomenon, because no metric answers that question.</t-en></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============ 05 FUERA DEL LABORATORIO ============ -->
+<section class="sec" id="generalizar">
+  <header class="sec-h"><span class="sec-n">05</span><div><h2><t-es>Fuera del laboratorio</t-es><t-en>Outside the lab</t-en></h2><div class="tags"><a class="tag" href="#guia">P5</a></div></div></header>
+
+  <p><t-es>Un modelo es fiable cerca de las condiciones en las que se entrenó. Cuando cambian la persona, el sensor, el entorno o la forma de etiquetar, el rendimiento baja, y en los dos dominios ocurre por motivos parecidos.</t-es><t-en>A model is reliable close to the conditions it was trained in. When the person, the sensor, the setting or the way of labelling changes, performance drops, and in both domains it happens for similar reasons.</t-en></p>
+
+  <div class="card lw reveal">
+    <h4><t-es>Caras: del laboratorio a condiciones menos controladas</t-es><t-en>Faces: from the lab to less controlled conditions</t-en></h4>
+    <div class="lw-row">
+      <div class="lw-tile"><span class="lw-big num">&gt; 90<t-es> %</t-es><t-en>%</t-en></span><p><t-es>de coincidencia con codificadores humanos expertos en imágenes de laboratorio, con caras de frente, bien iluminadas y sin obstáculos.</t-es><t-en>agreement with expert human coders on lab images, with faces front-on, well lit and unobstructed.</t-en></p></div>
+      <i class="lw-ar" aria-hidden="true">→</i>
+      <div class="lw-tile dn"><span class="lw-big num">&lt; 83<t-es> %</t-es><t-en>%</t-en></span><p><t-es>de exactitud, con un F1 por debajo de 0,65, en un reto de 2017 con 38 algoritmos entrenados con un millón de imágenes en condiciones menos controladas.</t-es><t-en>accuracy, with F1 below 0.65, in a 2017 challenge with 38 algorithms trained on a million images in less controlled conditions.</t-en></p></div>
+    </div>
+    <p class="small muted" style="margin:10px 0 0"><t-es>Y en ese reto solo había que detectar movimientos de la cara, no inferir emociones (Barrett et al.).</t-es><t-en>And that challenge only involved detecting facial movements, not inferring emotions (Barrett et al.).</t-en></p>
+  </div>
+  <div class="card mini reveal" style="margin-top:14px"><h4><t-es>Voz: cambiar de corpus</t-es><t-en>Voice: changing corpus</t-en></h4><p><t-es>Schuller et al. probaron sistemas de reconocimiento de emociones en la voz con seis conjuntos de datos, y al evaluar con uno distinto al de entrenamiento los resultados eran claramente peores; un estudio posterior con redes más modernas lo confirmó. Influyen las condiciones de grabación, el ruido, el idioma y la forma de etiquetar, y además muchos trabajos usan datos actuados, más exagerados que las emociones cotidianas, lo que tiende a dar cifras demasiado optimistas.</t-es><t-en>Schuller et al. tested speech emotion recognition systems on six datasets, and when evaluating on a different one from the training set the results were clearly worse; a later study with more modern networks confirmed it. Recording conditions, noise, language and the way of labelling all play a part, and many studies also use acted data, more exaggerated than everyday emotions, which tends to give overly optimistic figures.</t-en></p></div>
+
+  <h3><t-es>En actividades, ¿qué cambia al salir del laboratorio?</t-es><t-en>With activities, what changes outside the lab?</t-en></h3>
+  <div class="g2 stagger">
+    <div class="card mini"><h4><t-es>Las personas</t-es><t-en>The people</t-en></h4><p><t-es>Cada persona hace la misma acción con distinta velocidad, amplitud y postura según su altura, su cansancio o su experiencia, y sus patrones van derivando con la fatiga o las lesiones. Por eso evaluar con usuarios no vistos sigue siendo un cuello de botella.</t-es><t-en>Each person performs the same action with a different speed, range and posture depending on their height, tiredness or experience, and their patterns drift <i class="esx">deriva</i> with fatigue or injury. That's why evaluating on unseen users is still a bottleneck.</t-en></p></div>
+    <div class="card mini"><h4><t-es>La adquisición</t-es><t-en>The acquisition</t-en></h4><p><t-es>El sensor se desplaza sobre la ropa, el hardware varía entre fabricantes y la maquinaria interfiere con el magnetómetro. En vídeo, las oclusiones, las cámaras en altura, las sombras y la penumbra degradan la pose y el flujo óptico.</t-es><t-en>The sensor shifts over clothing, hardware varies between manufacturers and machinery interferes with the magnetometer. With video, occlusions, high-mounted cameras, shadows and dim light degrade the pose and the optical flow.</t-en></p></div>
+    <div class="card mini"><h4><t-es>El entorno</t-es><t-en>The setting</t-en></h4><p><t-es>Los modelos entrenados con datasets controlados como UCI-HAR o PAMAP2 pierden precisión en entornos no estructurados, que es justo lo que intenta reflejar Toyota Smarthome con personas mayores en su vida diaria.</t-es><t-en>Models trained on controlled datasets such as UCI-HAR or PAMAP2 lose precision in unstructured settings, which is exactly what Toyota Smarthome tries to capture with older people in their daily lives.</t-en></p></div>
+    <div class="card mini"><h4><t-es>Lo que nunca vio</t-es><t-en>What it never saw</t-en></h4><p><t-es>Un modelo con un conjunto cerrado de clases asignará una de ellas a una actividad que no vio en el entrenamiento, porque no tiene la opción de decir que no lo sabe.</t-es><t-en>A model with a closed set of classes <i class="esx">conjunto cerrado</i> will assign one of them to an activity it never saw in training, because it has no way of saying it doesn't know.</t-en></p></div>
+  </div>
+
+  <h3><t-es>Pruébalo: ¿con quién se evalúa?</t-es><t-en>Try it: who is the model tested on?</t-en></h3>
+  <p class="small"><t-es>Tenemos ventanas de ocho personas. Si se reparten al azar entre entrenamiento y prueba, casi todas las personas acaban en los dos lados y el modelo se evalúa con gente cuya forma de moverse ya conoce. Separar por personas mide lo que pasará con un trabajador nuevo.</t-es><t-en>We have windows from eight people. If they're split at random between training and test, almost every person ends up on both sides and the model is tested on people whose way of moving it already knows. Splitting by person measures what will happen with a new worker.</t-en></p>
+  <div class="card split" id="split">
+    <div class="seg" id="split-seg">
+      <button class="btn sm on" data-m="rand"><t-es>Ventanas al azar</t-es><t-en>Random windows</t-en></button>
+      <button class="btn sm" data-m="subj"><t-es>Por personas (cross-subject)</t-es><t-en>By person (cross-subject)</t-en></button>
+      <button class="btn sm" id="split-re" data-m="re">↻ <t-es>Otro reparto</t-es><t-en>Reshuffle</t-en></button>
+    </div>
+    <div class="split-grid" id="split-grid" role="img" aria-label="Ocho personas con ocho ventanas cada una, repartidas entre entrenamiento y prueba" data-aria-en="Eight people with eight windows each, split between training and test"></div>
+    <div class="legend"><span><i class="sw split-sw tr"></i><t-es>entrenamiento</t-es><t-en>training</t-en></span><span><i class="sw split-sw te"></i><t-es>prueba</t-es><t-en>test</t-en></span><span><b class="split-k">⚠</b> <t-es>la persona está en los dos lados</t-es><t-en>the person is on both sides</t-en></span></div>
+    <p class="msg" id="split-msg" aria-live="polite"></p>
+  </div>
+
+  <h3><t-es>Pruébalo: un modelo que solo conoce cuatro respuestas</t-es><t-en>Try it: a model that only knows four answers</t-en></h3>
+  <p class="small"><t-es>Este detector se entrenó con voluntarios jóvenes y sanos y solo conoce caminar, correr, sentarse y caerse. Dale una actividad y mira cómo reparte la confianza entre esas cuatro clases.</t-es><t-en>This detector was trained on young, healthy volunteers and only knows walking, running, sitting down and falling. Give it an activity and see how it spreads its confidence across those four classes.</t-en></p>
+  <div class="card cs" id="cs">
+    <div class="seg" id="cs-seg">
+      <button class="btn sm on" data-k="walk"><t-es>Caminar (lo conoce)</t-es><t-en>Walking (known)</t-en></button>
+      <button class="btn sm" data-k="jump"><t-es>Saltar en el gimnasio</t-es><t-en>Jumping at the gym</t-en></button>
+      <button class="btn sm" data-k="old"><t-es>Caída lenta de una persona mayor</t-es><t-en>Slow fall of an older person</t-en></button>
+      <button class="btn sm" data-k="sweep"><t-es>Barrer</t-es><t-en>Sweeping</t-en></button>
+    </div>
+    <div class="cs-bars" id="cs-bars"></div>
+    <p class="msg" id="cs-msg" aria-live="polite"></p>
+    <p class="muted small" style="margin:0"><t-es>Ilustrativo: los porcentajes son inventados.</t-es><t-en>Illustrative: the percentages are made up.</t-en></p>
+  </div>
+
+  <h3><t-es>El error no es igual para todos</t-es><t-en>The error isn't the same for everyone</t-en></h3>
+  <p class="small"><t-es>La misma emoción se expresa de forma distinta según la cultura, la situación y la persona, así que si el dataset no recoge esa variedad el sistema se equivoca más con unos grupos que con otros. Con las actividades pasa algo parecido con la edad y la movilidad.</t-es><t-en>The same emotion is expressed differently depending on culture, situation and person, so if the dataset doesn't capture that variety the system makes more mistakes with some groups than with others. Something similar happens with activities and age or mobility.</t-en></p>
+  <div class="g3 stagger">
+    <div class="card mini"><h4><t-es>Rhue: dos servicios comerciales</t-es><t-en>Rhue: two commercial services</t-en></h4><p><t-es>Con unas 400 fotos de jugadores de baloncesto profesional, ambos servicios vieron más emociones negativas en los jugadores negros que en los blancos: uno los veía más enfadados aunque sonrieran igual, y el otro más despectivos cuando su expresión era ambigua. Es un working paper con un solo conjunto de fotos, así que sirve como ejemplo y no como medida general.</t-es><t-en>With around 400 photos of professional basketball players, both services saw more negative emotions in Black players than in white players: one saw them as angrier even when they smiled the same, and the other as more contemptuous when their expression was ambiguous. It's a working paper with a single set of photos, so it works as an example rather than a general measure.</t-en></p></div>
+    <div class="card mini"><h4><t-es>Microsoft retira la inferencia emocional</t-es><t-en>Microsoft withdraws emotion inference</t-en></h4><p><t-es>En junio de 2022 retiró de Azure Face las funciones que pretenden inferir estados emocionales, alegando la privacidad, la falta de consenso científico sobre qué es una emoción y que la relación entre expresión y estado no se mantiene entre usos, regiones y grupos demográficos.</t-es><t-en>In June 2022 it removed from Azure Face the features that claim to infer emotional states, citing privacy, the lack of scientific consensus on what an emotion is, and the fact that the link between expression and state doesn't hold across uses, regions and demographic groups.</t-en></p></div>
+    <div class="card mini"><h4><t-es>Actividades y edad</t-es><t-en>Activities and age</t-en></h4><p><t-es>Muchos datasets se graban con voluntarios jóvenes y sanos, de modo que en residencias o entornos clínicos la marcha lenta o el uso de bastones y sillas de ruedas provocan falsos positivos o hacen que se pierdan caídas.</t-es><t-en>Many datasets are recorded with young, healthy volunteers, so in care homes or clinical settings slow walking or the use of sticks and wheelchairs cause false positives or make falls go undetected.</t-en></p></div>
+  </div>
+</section>
+
+<!-- ============ 06 ANTES DE IMPLANTARLO ============ -->
+<section class="sec" id="implantar">
+  <header class="sec-h"><span class="sec-n">06</span><div><h2><t-es>Antes de implantarlo en una organización</t-es><t-en>Before deploying it in an organisation</t-en></h2><div class="tags"><a class="tag" href="#guia">P6</a></div></div></header>
+
+  <p><t-es>Una organización debería poder responder a cuatro preguntas antes de implantar uno de estos sistemas: qué pretende inferir y si eso es válido, cómo se ha evaluado y en qué condiciones, qué cuesta cada tipo de error y a quién, y qué dice la ley. Los cuatro casos de la wiki ilustran cada una de ellas.</t-es><t-en>An organisation should be able to answer four questions before deploying one of these systems: what it aims to infer and whether that's valid, how it has been evaluated and under what conditions, what each kind of error costs and who pays for it, and what the law says. The wiki's four cases illustrate each of them.</t-en></p>
+
+  <div class="card cases" id="cases">
+    <div class="seg" id="cases-seg">
+      <button class="btn sm on" data-c="hire">HireVue</button>
+      <button class="btn sm" data-c="tesla">Tesla</button>
+      <button class="btn sm" data-c="cogito">Cogito</button>
+      <button class="btn sm" data-c="apple">Apple Watch</button>
+    </div>
+    <div class="cases-body" id="cases-body" aria-live="polite"></div>
+  </div>
+
+  <h3><t-es>Pruébalo: ¿qué dice el Reglamento europeo de IA?</t-es><t-en>Try it: what does the EU AI Act say?</t-en></h3>
+  <p class="small"><t-es>La ley distingue según qué se infiere y sobre quién. Responde a las preguntas para ver en qué categoría cae un uso.</t-es><t-en>The law distinguishes by what is inferred and about whom. Answer the questions to see which category a use falls into.</t-en></p>
+  <div class="card act" id="act">
+    <div class="act-q"><span class="lbl"><t-es>1. ¿Qué infiere el sistema?</t-es><t-en>1. What does the system infer?</t-en></span>
+      <div class="seg" id="act-what">
+        <button class="btn sm on" data-v="emo"><t-es>Emociones o estados internos</t-es><t-en>Emotions or internal states</t-en></button>
+        <button class="btn sm" data-v="phys"><t-es>Un estado físico o un gesto evidente</t-es><t-en>A physical state or an obvious gesture</t-en></button>
+        <button class="btn sm" data-v="act"><t-es>Una actividad física</t-es><t-en>A physical activity</t-en></button>
+      </div></div>
+    <div class="act-q"><span class="lbl"><t-es>2. ¿Sobre quién?</t-es><t-en>2. About whom?</t-en></span>
+      <div class="seg" id="act-who">
+        <button class="btn sm on" data-v="work"><t-es>Trabajadores o candidatos</t-es><t-en>Workers or candidates</t-en></button>
+        <button class="btn sm" data-v="edu"><t-es>Estudiantes</t-es><t-en>Students</t-en></button>
+        <button class="btn sm" data-v="cust"><t-es>Clientes o particulares</t-es><t-en>Customers or private individuals</t-en></button>
+      </div></div>
+    <div class="act-q" id="act-q3"><span class="lbl"><t-es>3. ¿Se usa por motivos médicos o de seguridad?</t-es><t-en>3. Is it used for medical or safety reasons?</t-en></span>
+      <div class="seg" id="act-why">
+        <button class="btn sm on" data-v="no">No</button>
+        <button class="btn sm" data-v="yes"><t-es>Sí</t-es><t-en>Yes</t-en></button>
+      </div></div>
+    <div class="act-out" id="act-out" aria-live="polite"></div>
+  </div>
+
+  <h3><t-es>Lista de comprobación antes de implantarlo</t-es><t-en>A checklist before deploying it</t-en></h3>
+  <div class="g2 stagger">
+    <div class="card mini"><h4><t-es>Qué se infiere</t-es><t-en>What is inferred</t-en></h4><ul class="ticks small">
+      <li><t-es>Si es una acción observable o un estado interno, y si la etiqueta representa de verdad ese fenómeno.</t-es><t-en>Whether it's an observable action or an internal state, and whether the label really represents that phenomenon.</t-en></li>
+      <li><t-es>Cuántos saltos hay entre la señal y la decisión sobre la persona.</t-es><t-en>How many leaps there are between the signal and the decision about the person.</t-en></li></ul></div>
+    <div class="card mini"><h4><t-es>Cómo se ha evaluado</t-es><t-en>How it was evaluated</t-en></h4><ul class="ticks small">
+      <li><t-es>Con métricas por clase y con datos del propio entorno y de personas representativas.</t-es><t-en>With per-class metrics and with data from the actual setting and from representative people.</t-en></li>
+      <li><t-es>Con pruebas independientes, separando lo demostrado de lo que el proveedor solo promete.</t-es><t-en>With independent tests, separating what has been shown from what the vendor merely promises.</t-en></li></ul></div>
+    <div class="card mini"><h4><t-es>Errores y personas</t-es><t-en>Errors and people</t-en></h4><ul class="ticks small">
+      <li><t-es>Qué cuestan los falsos negativos y los falsos positivos, quién los paga y si el error es mayor con algún grupo.</t-es><t-en>What false negatives and false positives cost, who pays for them, and whether the error is larger for some group.</t-en></li>
+      <li><t-es>Una supervisión humana efectiva, información a los afectados y reentrenar cuando los datos deriven.</t-es><t-en>Effective human oversight, information for the people affected, and retraining when the data drifts.</t-en></li></ul></div>
+    <div class="card mini"><h4><t-es>Privacidad y ley</t-es><t-en>Privacy and the law</t-en></h4><ul class="ticks small">
+      <li><t-es>El sensor menos invasivo que resuelva la tarea, sin confundirlo con anonimato, y el RGPD (evaluación de impacto y minimización de datos con vídeo).</t-es><t-en>The least invasive sensor that does the job, without mistaking it for anonymity, and the GDPR (impact assessment and data minimisation with video).</t-en></li>
+      <li><t-es>Si el uso está prohibido o es de alto riesgo, y las obligaciones que eso supone.</t-es><t-en>Whether the use is prohibited or high risk, and the obligations that come with it.</t-en></li></ul></div>
+  </div>
+  <div class="key reveal"><p><t-es><b>La respuesta del seminario:</b> podemos confiar en la IA como apoyo para reconocer actividades y comportamientos observables, siempre que se haya validado en las condiciones concretas de uso y sus errores estén controlados. Con las emociones hay que ser mucho más cautos, porque las señales externas no permiten conocerlas de forma inequívoca, y la confianza debe depender no solo de cuánto acierta el modelo, sino de qué intenta reconocer, con qué evidencias y con qué consecuencias para las personas.</t-es><t-en><b>The seminar's answer:</b> we can trust AI as a support for recognising activities and observable behaviour, provided it has been validated in the specific conditions of use and its errors are under control. With emotions we need to be far more cautious, because external signals don't let us know them unambiguously, and trust should depend not only on how often the model is right, but on what it's trying to recognise, with what evidence and with what consequences for people.</t-en></p></div>
+</section>
+
+<!-- ============ 07 TRAMPAS ============ -->
+<section class="sec" id="trampas">
+  <header class="sec-h"><span class="sec-n">07</span><div><h2><t-es>Trampas típicas</t-es><t-en>Common pitfalls</t-en></h2><div class="tags"><span class="tag"><t-es>toca para girar</t-es><t-en>tap to flip</t-en></span></div></div></header>
+  <div class="flips">
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Si el modelo acierta el 95 %, reconoce bien las emociones.»</t-es><t-en>“If the model is 95% right, it recognises emotions well.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Reproduce bien sus etiquetas, pero eso no demuestra que las etiquetas sean lo que la persona siente: es <b>rendimiento</b>, no <b>validez</b>.</t-es><t-en>It reproduces its labels well, but that doesn't prove the labels are what the person feels: that's <b>performance</b>, not <b>validity</b>.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Si combino cara, voz y EEG, la inferencia ya es válida.»</t-es><t-en>“If I combine face, voice and EEG, the inference becomes valid.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>La fusión se ajusta mejor a la <b>misma etiqueta</b>, pero no cambia lo que esa etiqueta mide.</t-es><t-en>Fusion fits the <b>same label</b> better, but it doesn't change what that label measures.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Un modelo más complejo resuelve el problema de las etiquetas.»</t-es><t-en>“A more complex model solves the label problem.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Aprende mejor lo que hay en los datos, <b>incluidas sus limitaciones</b>, y además necesita más ejemplos.</t-es><t-en>It learns what's in the data better, <b>limitations included</b>, and it also needs more examples.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Con sensores inerciales o pose, el sistema es anónimo.»</t-es><t-en>“With inertial sensors or pose, the system is anonymous.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Reducen riesgos de privacidad, pero <b>no garantizan el anonimato</b>.</t-es><t-en>They reduce privacy risks, but <b>don't guarantee anonymity</b>.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Quien sonríe está contento.»</t-es><t-en>“Someone who smiles is happy.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Es la <b>inferencia inversa</b>: de media, el gesto asociado solo apareció en un 19 % de los casos en que se vivía la emoción.</t-es><t-en>That's <b>reverse inference</b>: on average, the associated gesture only appeared in 19% of the cases where the emotion was felt.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Las etiquetas de actividades son perfectas.»</t-es><t-en>“Activity labels are perfect.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Son más verificables, pero tienen <b>fronteras borrosas</b>, clases parecidas y pocos ejemplos de eventos raros como las caídas.</t-es><t-en>They're more verifiable, but they have <b>fuzzy boundaries</b>, similar classes and few examples of rare events such as falls.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Un 80 % de exactitud es un buen resultado.»</t-es><t-en>“80% accuracy is a good result.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Con 800 neutros y 200 enfados, decir siempre «neutro» da el 80 % con un <b>recall de enfado del 0 %</b>.</t-es><t-en>With 800 neutral and 200 angry clips, always saying “neutral” scores 80% with an <b>anger recall of 0%</b>.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Si funciona en el laboratorio, funcionará en la empresa.»</t-es><t-en>“If it works in the lab, it'll work in the company.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Cambian las personas, los sensores, la luz o el idioma: hay que <b>validar en el entorno real</b>.</t-es><t-en>People, sensors, lighting or language change: you have to <b>validate in the real setting</b>.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«El Reglamento europeo prohíbe reconocer emociones.»</t-es><t-en>“The EU AI Act bans emotion recognition.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Solo en el <b>trabajo y la educación</b> (salvo motivos médicos o de seguridad). Fuera de ahí es de alto riesgo, y las emociones de los clientes no están prohibidas.</t-es><t-en>Only <b>at work and in education</b> (except for medical or safety reasons). Elsewhere it's high risk, and customers' emotions aren't banned.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Detectar fatiga o una sonrisa es reconocer emociones.»</t-es><t-en>“Detecting fatigue or a smile is emotion recognition.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Para el Reglamento no lo es, <b>salvo que se use para inferir emociones</b>.</t-es><t-en>Under the Act it isn't, <b>unless it's used to infer emotions</b>.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Reconocer las actividades de los trabajadores está prohibido.»</t-es><t-en>“Recognising workers' activities is banned.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>No está prohibido, pero vigilarlos o evaluarlos con ello es de <b>alto riesgo</b> (anexo III, 4.b).</t-es><t-en>It isn't banned, but monitoring or assessing them with it is <b>high risk</b> (Annex III, 4.b).</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Si HireVue retiró el análisis facial, la tecnología no sirve para nada.»</t-es><t-en>“If HireVue dropped facial analysis, the technology is useless.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>La retirada <b>no lo demuestra</b> por sí sola, pero sí refleja sus problemas prácticos y legales en selección.</t-es><t-en>The withdrawal <b>doesn't prove that</b> on its own, but it does reflect its practical and legal problems in recruitment.</t-en></p></div></div></button>
+  </div>
+</section>
+
+<!-- ============ 08 QUIZ ============ -->
+<section class="sec" id="quiz">
+  <header class="sec-h"><span class="sec-n">08</span><div><h2><t-es>Ponte a prueba</t-es><t-en>Test yourself</t-en></h2><div class="tags"><span class="tag"><t-es>las opciones se barajan cada vez</t-es><t-en>options are shuffled each time</t-en></span></div></div></header>
+  <div id="quiz-host"></div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <t-es>Basado en la wiki del seminario 04 y las preguntas guía del profesorado. Los ejemplos interactivos son ilustrativos y sus cifras inventadas se indican como tales; las demás cifras son las de la wiki. No hace falta memorizar nombres de datasets ni cifras, sí qué mide cada etiqueta, por qué el rendimiento no garantiza la validez y qué debe comprobar una organización.</t-es><t-en>Based on the seminar 04 wiki and the teaching staff's guiding questions. The interactive examples are illustrative and their made-up figures are marked as such; all other figures come from the wiki. You don't need to memorise dataset names or figures, but you do need what each label measures, why performance doesn't guarantee validity and what an organisation should check.</t-en>
+</footer>
+
+<script src="assets/site.js?v=10"></script>
+<script src="assets/s4.js?v=10"></script>
+</body>
+</html>
