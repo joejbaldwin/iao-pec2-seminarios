@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S1 · IA y robótica autónoma</title>
+<meta name="description" content="PEC 2 · Seminario 01: IA y robótica autónoma en almacenes. Cadena de navegación y Nav2, SLAM, mapas de ocupación, AMCL, A*, MAPF (planificación priorizada y CBS), PRIMAL (refuerzo + imitación), arquitecturas híbridas y evaluación. Resumen visual con test.">
+<script>try{var d=document.documentElement,t=localStorage.getItem("pec2-theme"),l=localStorage.getItem("pec2-lang");if(t)d.setAttribute("data-theme",JSON.parse(t));if(l&&JSON.parse(l)==="en"){d.setAttribute("data-lang","en");d.lang="en"}}catch(e){}document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="assets/site.css?v=8">
+<link rel="stylesheet" href="assets/s1.css?v=8">
+</head>
+<body data-sem="s1" data-title-en="S1 · AI and autonomous robotics">
+
+<header class="top">
+  <div class="top-in">
+    <a class="brand" href="index.html">PEC 2 · <span><t-es>Seminarios</t-es><t-en>Seminars</t-en></span></a>
+    <nav class="tabs" id="tabs" aria-label="Seminarios" data-aria-en="Seminars"></nav>
+    <div class="top-act">
+      <a class="btn sm" href="https://joejbaldwin.github.io/iao-pec2-quiz/" target="_blank" rel="noopener"><t-es>Test <span class="xs-hide">PEC 2 </span>↗</t-es><t-en><span class="xs-hide">PEC 2 </span>Quiz ↗</t-en></a>
+      <button class="btn sm lang" id="lang" aria-label="Idioma / Language"><b class="lg-es">ES</b><b class="lg-en">EN</b></button>
+      <button class="btn sm" id="theme" aria-label="Cambiar tema claro u oscuro" data-aria-en="Toggle light or dark theme">◐</button>
+    </div>
+  </div>
+  <div class="prog"><i id="prog"></i></div>
+</header>
+
+<main>
+
+<!-- ============ PORTADA ============ -->
+<section class="hero">
+  <div class="eyebrow"><t-es>Seminario 01 · PEC 2</t-es><t-en>Seminar 01 · PEC 2</t-en></div>
+  <h1><t-es>Robots de almacén: ¿planificar o aprender?</t-es><t-en>Warehouse robots: plan or learn?</t-en></h1>
+  <p class="lead"><t-es>La idea en una frase: un robot necesita <b>saber dónde está, tener un mapa y calcular una ruta</b>; una flota necesita además que las rutas <b>no choquen entre sí</b>. Planificar da garantías y explicaciones; aprender, rapidez y escala; y combinarlos no garantiza nada por sí solo.</t-es><t-en>The idea in one sentence: a robot needs to <b>know where it is, have a map and compute a route</b>; a fleet also needs routes that <b>don't collide with each other</b>. Planning gives guarantees and explanations; learning gives speed and scale; and combining them guarantees nothing on its own.</t-en></p>
+  <t-en><p class="muted" style="font-size:14px;margin:-4px 0 14px">The PEC is in Spanish, so key exam terms stay in Spanish in grey, e.g. drift <i class="esx">deriva</i>.</p></t-en>
+  <div class="chips"><span class="chip">≈ 9 min</span><span class="chip"><t-es>6 preguntas guía</t-es><t-en>6 guiding questions</t-en></span><span class="chip"><t-es>20 preguntas tipo test</t-es><t-en>20 multiple-choice questions</t-en></span></div>
+  <nav class="toc" aria-label="Secciones" data-aria-en="Sections">
+    <a href="#cadena"><span>01</span><t-es>La cadena de navegación</t-es><t-en>The navigation chain</t-en></a>
+    <a href="#mapa"><span>02</span><t-es>Mapa, posición y ruta</t-es><t-en>Map, position and route</t-en></a>
+    <a href="#flota"><span>03</span><t-es>Varios robots: MAPF</t-es><t-en>Several robots: MAPF</t-en></a>
+    <a href="#aprender"><span>04</span><t-es>Aprender a moverse</t-es><t-en>Learning to move</t-en></a>
+    <a href="#comparar"><span>05</span><t-es>Planificar, aprender o combinar</t-es><t-en>Plan, learn or combine</t-en></a>
+    <a href="#evaluar"><span>06</span><t-es>Evaluar</t-es><t-en>Evaluating</t-en></a>
+    <a href="#trampas"><span>07</span><t-es>Trampas</t-es><t-en>Pitfalls</t-en></a>
+    <a href="#quiz"><span>08</span><t-es>Test</t-es><t-en>Quiz</t-en></a>
+  </nav>
+</section>
+
+<div class="g2" style="margin-top:22px">
+  <div class="card reveal essentials">
+    <h4><t-es>Lo esencial en 30 segundos</t-es><t-en>The essentials in 30 seconds</t-en></h4>
+    <ol class="ess">
+      <li><t-es><b>Navegar es una cadena:</b> sensores → localización y mapa → planificación de la ruta → navegación y control. Un <i>behavior tree</i> la coordina y gestiona las recuperaciones.</t-es><t-en><b>Navigating is a chain:</b> sensors → localisation and map → route planning → navigation and control. A behaviour tree coordinates it and handles recoveries.</t-en></li>
+      <li><t-es><b>Mapa y posición:</b> las ruedas solas acumulan deriva; SLAM hace el mapa y se localiza a la vez, y AMCL se localiza en un mapa ya hecho. <b>A*</b> busca la ruta de mínimo coste con f = g + h: óptima si h es admisible.</t-es><t-en><b>Map and position:</b> wheels alone accumulate drift; SLAM builds the map and localises at the same time, and AMCL localises on an existing map. <b>A*</b> finds the minimum-cost route with f = g + h: optimal if h is admissible.</t-en></li>
+      <li><t-es><b>Una flota es un problema MAPF:</b> rutas óptimas por separado pueden chocar. La priorizada es rápida, pero subóptima e incompleta. CBS es completo y óptimo, pero crece con los conflictos.</t-es><t-en><b>A fleet is a MAPF problem:</b> routes that are optimal on their own can collide. Prioritised planning is fast, but suboptimal and incomplete. CBS is complete and optimal, but grows with the conflicts.</t-en></li>
+      <li><t-es><b>Aprender (PRIMAL):</b> una política compartida que cada robot ejecuta con su vista local, entrenada con imitación y refuerzo. Rápida y escalable, sin garantías y con límites de generalización.</t-es><t-en><b>Learning (PRIMAL):</b> a shared policy that each robot runs on its local view, trained with imitation and reinforcement. Fast and scalable, with no guarantees and limited generalisation.</t-en></li>
+      <li><t-es><b>Ninguno gana en todo:</b> la industria usa híbridos (Locus, Amazon), pero combinar no garantiza optimalidad ni seguridad física, que va siempre aparte (sensores, frenado, zonas).</t-es><t-en><b>Neither wins on everything:</b> industry uses hybrids (Locus, Amazon), but combining guarantees neither optimality nor physical safety, which is always handled separately (sensors, braking, zones).</t-en></li>
+    </ol>
+  </div>
+  <div class="card reveal" id="guia">
+    <h4><t-es>Preguntas guía del profesor</t-es><t-en>The professor's guiding questions</t-en></h4>
+    <ol class="guide">
+      <li><span class="tag">P1</span> <t-es>Cómo se organiza la inteligencia de un robot autónomo: capacidades y cómo se relacionan.</t-es><t-en>How an autonomous robot's intelligence is organised: its capabilities and how they relate.</t-en> <a href="#cadena">01</a></li>
+      <li><span class="tag">P2</span> <t-es>Representar el entorno, localizarse y planificar movimientos: técnicas.</t-es><t-en>Representing the surroundings, localising and planning movement: techniques.</t-en> <a href="#mapa">02</a></li>
+      <li><span class="tag">P3</span> <t-es>Varios robots en el mismo entorno: dificultades y planificación multiagente.</t-es><t-en>Several robots sharing a space: the difficulties and multi-agent planning.</t-en> <a href="#flota">03</a></li>
+      <li><span class="tag">P4</span> <t-es>Aprendizaje por refuerzo e imitación para conductas autónomas y cooperativas.</t-es><t-en>Reinforcement and imitation learning for autonomous, cooperative behaviour.</t-en> <a href="#aprender">04</a></li>
+      <li><span class="tag">P5</span> <t-es>Planificación clásica, aprendizaje e híbridos: ventajas, límites y cuándo usar cada uno.</t-es><t-en>Classical planning, learning and hybrids: advantages, limits and when to use each.</t-en> <a href="#comparar">05</a></li>
+      <li><span class="tag">P6</span> <t-es>Evaluar eficiencia, fiabilidad y seguridad en una organización.</t-es><t-en>Evaluating efficiency, reliability and safety in an organisation.</t-en> <a href="#evaluar">06</a></li>
+    </ol>
+  </div>
+</div>
+
+<!-- ============ 01 LA CADENA ============ -->
+<section class="sec" id="cadena">
+  <header class="sec-h"><span class="sec-n">01</span><div><h2><t-es>¿Cómo se organiza la inteligencia de un robot?</t-es><t-en>How is a robot's intelligence organised?</t-en></h2><div class="tags"><a class="tag" href="#guia">P1</a></div></div></header>
+
+  <p><t-es>En los almacenes de Locus Robotics, Amazon u Ocado trabajan cientos o miles de robots móviles. Para cada pedido hay que decidir <b>qué robot</b> hace la tarea y <b>por dónde va</b>, y eso condiciona el rendimiento, los costes (energía, tiempo, nº de robots) y la seguridad. Para moverse solo, un robot encadena cuatro capacidades:</t-es><t-en>Hundreds or thousands of mobile robots work in the warehouses of Locus Robotics, Amazon and Ocado. For each order you have to decide <b>which robot</b> does the task and <b>which way it goes</b>, and that drives performance, costs (energy, time, number of robots) and safety. To move on its own, a robot chains four capabilities:</t-en></p>
+
+  <div class="card pipe reveal" id="pipe">
+    <div class="pipe-bt"><b>BT Navigator</b> <span><t-es>ejecuta el behavior tree: decide el orden, cuándo replanificar y qué hacer si algo falla</t-es><t-en>runs the behaviour tree: decides the order, when to replan and what to do if something fails</t-en></span></div>
+    <div class="pipe-row">
+      <button class="pipe-st" data-i="0"><span class="pipe-n">1</span><b><t-es>Sensores</t-es><t-en>Sensors</t-en></b><small>LiDAR · <t-es>cámaras · odometría</t-es><t-en>cameras · odometry</t-en></small></button>
+      <i class="pipe-ar" aria-hidden="true"></i>
+      <button class="pipe-st" data-i="1"><span class="pipe-n">2</span><b><t-es>Localización y mapa</t-es><t-en>Localisation and map</t-en></b><small>SLAM · AMCL</small></button>
+      <i class="pipe-ar" aria-hidden="true"></i>
+      <button class="pipe-st" data-i="2"><span class="pipe-n">3</span><b><t-es>Planificación de la ruta</t-es><t-en>Route planning</t-en></b><small><t-es>A* · global</t-es><t-en>A* · global</t-en></small></button>
+      <i class="pipe-ar" aria-hidden="true"></i>
+      <button class="pipe-st" data-i="3"><span class="pipe-n">4</span><b><t-es>Navegación y control</t-es><t-en>Navigation and control</t-en></b><small><t-es>controlador · local</t-es><t-en>controller · local</t-en></small></button>
+    </div>
+    <div class="pipe-cm"><t-es>Mapas de costes: capa estática + obstáculos + inflado</t-es><t-en>Costmaps: static layer + obstacles + inflation</t-en></div>
+    <div class="pipe-det" id="pipe-det" aria-live="polite"></div>
+    <p class="muted small" style="margin:0"><t-es>Toca cada bloque. Cada uno usa la salida del anterior: sin una posición fiable no hay ruta útil, y sin ruta no hay nada que controlar.</t-es><t-en>Tap each block. Each one uses the previous one's output: without a reliable position there's no useful route, and without a route there's nothing to control.</t-en></p>
+  </div>
+
+  <div class="g2" style="margin-top:14px">
+    <div class="card mini reveal"><h4><t-es>Global frente a local</t-es><t-en>Global vs local</t-en></h4><p><t-es>El <b>planificador</b> calcula la ruta completa con poca frecuencia (1 vez por segundo en el árbol por defecto de Nav2). El <b>controlador</b> actúa a alta frecuencia sobre lo que el robot percibe en cada momento y esquiva lo que aparece.</t-es><t-en>The <b>planner</b> computes the full route infrequently (once a second in Nav2's default tree). The <b>controller</b> acts at high frequency on what the robot perceives at each moment and dodges whatever appears.</t-en></p></div>
+    <div class="card mini reveal"><h4><t-es>ROS2: el «pegamento»</t-es><t-en>ROS2: the “glue”</t-en></h4><p><t-es>No es un sistema operativo sino un <b>middleware</b>: el software son nodos independientes que se comunican (sobre DDS) por <b>topics</b> (flujo continuo), <b>servicios</b> (pregunta y respuesta inmediata) y <b>acciones</b> (tareas largas con progreso, cancelables).</t-es><t-en>It isn't an operating system but <b>middleware</b>: the software is independent nodes that communicate (over DDS) through <b>topics</b> (a continuous stream), <b>services</b> (an immediate request and reply) and <b>actions</b> (long tasks with progress that can be cancelled).</t-en></p></div>
+    <div class="card mini reveal"><h4><t-es>Nav2: servidores y plugins</t-es><t-en>Nav2: servers and plugins</t-en></h4><p><t-es>Nav2 no es un programa único: son <b>servidores</b> especializados (planificador, controlador, suavizador, recuperaciones) que cargan <b>plugins</b> por configuración. Cambiar NavFn por Smac, o DWB por MPPI, no exige reescribir nada.</t-es><t-en>Nav2 isn't a single program: it's specialised <b>servers</b> (planner, controller, smoother, recoveries) that load <b>plugins</b> through configuration. Swapping NavFn for Smac, or DWB for MPPI, needs no rewriting.</t-en></p></div>
+    <div class="card mini reveal"><h4><t-es>Nodos gestionados (lifecycle)</t-es><t-en>Managed (lifecycle) nodes</t-en></h4><p><t-es>Pasan por estados definidos (no configurado, inactivo, activo, finalizado). Un gestor los arranca en orden y, si uno falla, <b>apaga el sistema de forma controlada</b>: un robot en un estado indefinido podría bloquear un pasillo.</t-es><t-en>They move through defined states (unconfigured, inactive, active, finalised). A manager starts them in order and, if one fails, <b>shuts the system down in a controlled way</b>: a robot in an undefined state could block an aisle.</t-en></p></div>
+  </div>
+
+  <h3><t-es>Pruébalo: el behavior tree de Nav2</t-es><t-en>Try it: Nav2's behaviour tree</t-en></h3>
+  <p class="small"><t-es>La lógica (qué va primero, cuándo replanificar, qué probar si algo falla) no está dentro de los servidores, sino en un <b>árbol de comportamiento</b> guardado en XML: cambiar el comportamiento es editar el XML, sin recompilar. Se recorre desde la raíz con señales (<i>ticks</i>) y cada nodo devuelve <b>éxito</b>, <b>fallo</b> o <b>en ejecución</b>.</t-es><t-en>The logic (what goes first, when to replan, what to try if something fails) isn't inside the servers but in a <b>behaviour tree</b> stored as XML: changing the behaviour means editing the XML, with no recompiling. It's traversed from the root with signals (<i>ticks</i>) and each node returns <b>success</b>, <b>failure</b> or <b>running</b>.</t-en></p>
+  <div class="card bt" id="bt">
+    <div class="seg" id="bt-seg">
+      <button class="btn sm on" data-s="ok"><t-es>Todo va bien</t-es><t-en>All fine</t-en></button>
+      <button class="btn sm" data-s="plan"><t-es>Falla A*</t-es><t-en>A* fails</t-en></button>
+      <button class="btn sm" data-s="ctrl"><t-es>Falla el controlador</t-es><t-en>Controller fails</t-en></button>
+      <button class="btn sm" data-s="all"><t-es>Falla la navegación</t-es><t-en>Navigation fails</t-en></button>
+    </div>
+    <ul class="bt-tree" id="bt-tree">
+      <li><div class="bt-r" data-k="root"><span class="bt-ic">?</span><b><t-es>Raíz</t-es><t-en>Root</t-en></b><small>fallback</small></div>
+        <ul>
+          <li><div class="bt-r" data-k="nav"><span class="bt-ic">→</span><b><t-es>Navegar</t-es><t-en>Navigate</t-en></b><small><t-es>secuencia</t-es><t-en>sequence</t-en></small></div>
+            <ul>
+              <li><div class="bt-r" data-k="rate"><span class="bt-ic dia">◇</span><b>1 Hz</b><small><t-es>decorador</t-es><t-en>decorator</t-en></small></div>
+                <ul><li><div class="bt-r" data-k="plan"><span class="bt-ic">?</span><b><t-es>Planificar</t-es><t-en>Plan</t-en></b><small>fallback</small></div>
+                  <ul>
+                    <li><div class="bt-r leaf" data-k="astar"><b>A* Planner</b></div></li>
+                    <li><div class="bt-r leaf" data-k="cg"><b><t-es>Limpiar mapa global</t-es><t-en>Clear global map</t-en></b></div></li>
+                  </ul></li></ul></li>
+              <li><div class="bt-r" data-k="ctrl"><span class="bt-ic">?</span><b><t-es>Controlar</t-es><t-en>Control</t-en></b><small>fallback</small></div>
+                <ul>
+                  <li><div class="bt-r leaf" data-k="teb"><b>TEB Controller</b></div></li>
+                  <li><div class="bt-r leaf" data-k="cl"><b><t-es>Limpiar mapa local</t-es><t-en>Clear local map</t-en></b></div></li>
+                </ul></li>
+            </ul></li>
+          <li><div class="bt-r" data-k="rec"><span class="bt-ic">?</span><b><t-es>Recuperar</t-es><t-en>Recover</t-en></b><small>fallback</small></div>
+            <ul>
+              <li><div class="bt-r leaf" data-k="ca"><b><t-es>Limpiar todo</t-es><t-en>Clear everything</t-en></b></div></li>
+              <li><div class="bt-r leaf" data-k="spin"><b><t-es>Girar</t-es><t-en>Spin</t-en></b></div></li>
+              <li><div class="bt-r leaf" data-k="wait"><b><t-es>Esperar</t-es><t-en>Wait</t-en></b></div></li>
+            </ul></li>
+        </ul></li>
+    </ul>
+    <p class="msg" id="bt-msg" aria-live="polite"></p>
+    <div class="legend"><span><b class="bt-k">?</b> <t-es>fallback: prueba alternativas hasta que una funcione</t-es><t-en>fallback: tries alternatives until one works</t-en></span><span><b class="bt-k">→</b> <t-es>secuencia: pasos en orden; para al primer fallo</t-es><t-en>sequence: steps in order; stops at the first failure</t-en></span><span><b class="bt-k">◇</b> <t-es>decorador: modifica a su hijo</t-es><t-en>decorator: modifies its child</t-en></span></div>
+    <p class="muted small" style="margin:8px 0 0"><t-es>Recreación simplificada del árbol de la Figura 9 («The Marathon 2»). La leyenda de la wiki llama a → «nodo de ejecución», pero según su propia definición (los de ejecución son hojas) → es una <b>secuencia</b>, un nodo de control de flujo.</t-es><t-en>A simplified recreation of the tree in Figure 9 (“The Marathon 2”). The wiki's caption calls → an “execution node”, but by its own definition (execution nodes are leaves) → is a <b>sequence</b>, a control-flow node.</t-en></p>
+  </div>
+
+  <div class="key reveal"><p><t-es><b>Para el examen:</b> la planificación clásica (búsqueda con A*, CBS…) <b>también es IA</b>, no solo el aprendizaje. Y la inteligencia del robot no está en un algoritmo, sino en cómo se encadenan percepción, localización, planificación, control y recuperación.</t-es><t-en><b>For the exam:</b> classical planning (search with A*, CBS…) <b>is AI too</b>, not just learning. And the robot's intelligence isn't in one algorithm, but in how perception, localisation, planning, control and recovery are chained together.</t-en></p></div>
+</section>
+
+<!-- ============ 02 MAPA, POSICIÓN Y RUTA ============ -->
+<section class="sec" id="mapa">
+  <header class="sec-h"><span class="sec-n">02</span><div><h2><t-es>Mapa, posición y ruta</t-es><t-en>Map, position and route</t-en></h2><div class="tags"><a class="tag" href="#guia">P2</a></div></div></header>
+
+  <h3 style="margin-top:0"><t-es>Por qué no bastan las ruedas</t-es><t-en>Why wheels aren't enough</t-en></h3>
+  <p><t-es>Contar las vueltas de las ruedas (<b>odometría</b>) no basta: el deslizamiento y los cambios de carga acumulan un error, la <b>deriva</b> (drift), y tras decenas de metros el robot cree estar donde no está y puede chocar con las estanterías.</t-es><t-en>Counting wheel turns (<b>odometry</b> <i class="esx">odometría</i>) isn't enough: slipping and load changes accumulate an error, <b>drift</b> <i class="esx">deriva</i>, and after tens of metres the robot thinks it's somewhere it isn't and can hit the shelves.</t-en></p>
+  <figure class="fig reveal">
+    <div class="fig2">
+      <div><span class="fig-t">a · <t-es>Solo con las ruedas</t-es><t-en>Wheels only</t-en></span><div class="paper"><img src="assets/img/s1-deriva-ruedas.webp" width="359" height="313" loading="lazy" decoding="async" alt="Mapa construido solo con odometría: el mismo edificio aparece varias veces superpuesto y girado" data-alt-en="Map built from odometry alone: the same building appears several times, overlapping and rotated"></div></div>
+      <div><span class="fig-t">b · <t-es>Con SLAM: mapa de ocupación</t-es><t-en>With SLAM: occupancy map</t-en></span><div class="paper grey"><img src="assets/img/s1-deriva-slam.webp" width="355" height="198" loading="lazy" decoding="async" alt="El mismo recorrido como mapa de ocupación coherente: paredes en negro, espacio libre en blanco" data-alt-en="The same route as a consistent occupancy map: walls in black, free space in white"></div></div>
+    </div>
+    <figcaption><t-es>Figura 1 de la wiki. El mismo recorrido: (a) la deriva superpone el edificio una y otra vez; (b) con SLAM, un mapa coherente.</t-es><t-en>Figure 1 from the wiki. The same route: (a) drift overlays the building again and again; (b) with SLAM, a consistent map.</t-en></figcaption>
+  </figure>
+
+  <div class="g2">
+    <div class="card mini reveal"><h4><t-es>Mapa de ocupación</t-es><t-en>Occupancy map</t-en></h4><p><t-es>Rejilla 2D; cada celda guarda la <b>probabilidad de estar ocupada</b>: 0 libre, 0,5 desconocida, 1 obstáculo. Cada barrido del sensor la actualiza con la <b>regla de Bayes</b>. Límites: la <b>resolución</b> (celdas pequeñas = más precisión, pero más memoria y cálculo) y que supone un <b>mundo estático</b> (personas, carretillas y palés se mueven).</t-es><t-en>A 2D grid; each cell stores the <b>probability of being occupied</b>: 0 free, 0.5 unknown, 1 obstacle. Each sensor sweep updates it with <b>Bayes' rule</b>. Limits: <b>resolution</b> (small cells = more precision, but more memory and computation) and it assumes a <b>static world</b> (people, forklifts and pallets move).</t-en></p></div>
+    <div class="card mini reveal"><h4>SLAM <small class="muted">(Simultaneous Localization and Mapping)</small></h4><p><t-es>Sin plano previo, construye el mapa <b>y</b> se localiza a la vez (odometría + sensores). Clave: el <b>cierre de bucle</b>: al reconocer una zona ya visitada, corrige la deriva de todo el recorrido. Estándar actual en industria: <b>Graph-SLAM</b>, que escala mejor.</t-es><t-en>With no prior floor plan, it builds the map <b>and</b> localises at the same time (odometry + sensors). The key is <b>loop closure</b> <i class="esx">cierre de bucle</i>: on recognising an area it has already visited, it corrects the drift over the whole route. Today's industry standard is <b>Graph-SLAM</b>, which scales better.</t-en></p></div>
+  </div>
+  <div class="warn reveal"><p><t-es><b>Punto débil en almacenes: el <i>perceptual aliasing</i>.</b> Con decenas de pasillos casi idénticos, lugares distintos dan la misma lectura. SLAM puede confundir un pasillo con otro y cerrar un <b>bucle falso</b> que deforma todo el mapa.</t-es><t-en><b>The weak spot in warehouses: perceptual aliasing.</b> With dozens of near-identical aisles, different places give the same reading. SLAM can mistake one aisle for another and close a <b>false loop</b> that warps the whole map.</t-en></p></div>
+
+  <h3><t-es>Pruébalo: un mapa de ocupación</t-es><t-en>Try it: an occupancy map</t-en></h3>
+  <div class="card occ" id="occ">
+    <div class="occ-ctl">
+      <button class="btn sm on" id="occ-sweep"><t-es>Barrido del láser</t-es><t-en>Laser sweep</t-en></button>
+      <button class="btn sm" id="occ-move"><t-es>Mover el robot</t-es><t-en>Move the robot</t-en></button>
+      <button class="chk" id="occ-noise"><t-es>Lecturas ruidosas</t-es><t-en>Noisy readings</t-en></button>
+      <button class="btn sm" id="occ-reset"><t-es>Reiniciar</t-es><t-en>Reset</t-en></button>
+    </div>
+    <div class="occ-grid" id="occ-grid" role="img" aria-label="Rejilla de ocupación: cada celda se oscurece cuanto más probable es que esté ocupada" data-aria-en="Occupancy grid: each cell darkens the more likely it is to be occupied"></div>
+    <div class="occ-leg"><span>0 <t-es>libre</t-es><t-en>free</t-en></span><i class="occ-bar"></i><span>1 <t-es>ocupada</t-es><t-en>occupied</t-en></span><span class="muted occ-st" id="occ-st"></span></div>
+    <p class="msg" id="occ-msg" aria-live="polite"></p>
+    <p class="muted small" style="margin:0"><t-es>Ilustrativo. ● = robot; los rayos se detienen en el primer obstáculo, así que lo de detrás sigue gris (desconocido): esas <b>fronteras</b> le dicen dónde explorar.</t-es><t-en>Illustrative. ● = robot; rays stop at the first obstacle, so what's behind stays grey (unknown): those <b>frontiers</b> tell it where to explore.</t-en></p>
+  </div>
+
+  <figure class="fig reveal" style="margin-top:14px">
+    <div class="fig2">
+      <div><span class="fig-t">a · <t-es>Mapa de ocupación</t-es><t-en>Occupancy map</t-en></span><div class="paper"><img src="assets/img/s1-ocupacion-mapa.webp" width="334" height="314" loading="lazy" decoding="async" alt="Mapa de ocupación de un edificio en forma de Y: libre en blanco, obstáculos en negro, desconocido en gris" data-alt-en="Occupancy map of a Y-shaped building: free in white, obstacles in black, unknown in grey"></div></div>
+      <div><span class="fig-t">b · <t-es>Plano arquitectónico</t-es><t-en>Architectural plan</t-en></span><div class="paper"><img src="assets/img/s1-ocupacion-plano.webp" width="302" height="291" loading="lazy" decoding="async" alt="Plano arquitectónico del mismo edificio, con paredes y mobiliario" data-alt-en="Architectural plan of the same building, with walls and furniture"></div></div>
+    </div>
+    <figcaption><t-es>Figura 2 de la wiki. El mapa refleja lo que ven los sensores (incluidos muebles), no el plano ideal.</t-es><t-en>Figure 2 from the wiki. The map reflects what the sensors see (furniture included), not the ideal plan.</t-en></figcaption>
+  </figure>
+
+  <h3><t-es>Localizarse en un mapa ya hecho: AMCL</t-es><t-en>Localising on an existing map: AMCL</t-en></h3>
+  <p class="small"><t-es>Nav2 usa <b>AMCL</b> (Adaptive Monte Carlo Localization), un <b>filtro de partículas</b>: cada partícula es una posición posible; al moverse, se desplazan según la odometría y se valoran comparando lo que mide el láser con lo que se vería desde ahí. Las coherentes sobreviven. AMCL <b>no crea mapas</b> (eso lo hace SLAM, p. ej. SLAM Toolbox): los usa.</t-es><t-en>Nav2 uses <b>AMCL</b> (Adaptive Monte Carlo Localization), a <b>particle filter</b>: each particle is a possible position; as the robot moves they shift according to odometry and are scored by comparing what the laser measures with what you'd see from there. The consistent ones survive. AMCL <b>doesn't build maps</b> (SLAM does, e.g. SLAM Toolbox): it uses them.</t-en></p>
+  <div class="card amcl" id="amcl">
+    <div class="occ-ctl">
+      <button class="btn sm" id="amcl-step"><t-es>Avanzar 1 paso</t-es><t-en>Move 1 step</t-en></button>
+      <button class="btn sm" id="amcl-play">▶ <t-es>Recorrer</t-es><t-en>Drive</t-en></button>
+      <button class="btn sm" id="amcl-reset"><t-es>Reiniciar</t-es><t-en>Reset</t-en></button>
+      <span class="amcl-cf num" id="amcl-cf"></span>
+    </div>
+    <svg class="amcl-svg" id="amcl-svg" viewBox="0 0 400 128" role="img" aria-label="Pasillo con estanterías que se repiten y una puerta; barras = partículas por posición; triángulo = posición real" data-aria-en="Aisle with repeating shelves and one door; bars = particles per position; triangle = true position"></svg>
+    <div class="legend"><span><i class="sw" style="background:var(--accent)"></i><t-es>partículas (hipótesis)</t-es><t-en>particles (hypotheses)</t-en></span><span><i class="sw sh-sw"></i><t-es>estantería</t-es><t-en>shelf</t-en></span><span><i class="sw" style="background:var(--surface-2);border:1px solid var(--line)"></i><t-es>hueco</t-es><t-en>gap</t-en></span><span><i class="sw" style="background:var(--up)"></i><t-es>puerta (única)</t-es><t-en>door (unique)</t-en></span><span>▲ <t-es>posición real</t-es><t-en>true position</t-en></span></div>
+    <p class="msg" id="amcl-msg" aria-live="polite"></p>
+    <p class="muted small" style="margin:0"><t-es>Ilustrativo, en 1D. En el experimento de Nav2 (Macenski et al.), la baja confianza de AMCL en pasillos largos y repetitivos fue una de las causas de las recuperaciones.</t-es><t-en>Illustrative, in 1D. In the Nav2 experiment (Macenski et al.), AMCL's low confidence in long, repetitive aisles was one of the causes of recoveries.</t-en></p>
+  </div>
+
+  <h3><t-es>El mapa de costes: lo que usa Nav2 para moverse</t-es><t-en>The costmap: what Nav2 uses to move</t-en></h3>
+  <p class="small"><t-es>Planificador y controlador no usan el mapa de ocupación tal cual, sino un <b>mapa de costes</b> (costmap) por capas: la <b>estática</b> (el mapa de SLAM), las de <b>obstáculos</b> (lo que ven los sensores en tiempo real) y la de <b>inflado</b> (sube el coste cerca de los obstáculos según la huella del robot, para que las rutas se mantengan alejadas). Los <b>filtros</b> añaden reglas por zonas: prohibidas, velocidad limitada o carriles preferentes (p. ej., ir despacio en un cruce con operarios).</t-es><t-en>The planner and controller don't use the occupancy map as it is, but a layered <b>costmap</b> <i class="esx">mapa de costes</i>: the <b>static</b> layer (the SLAM map), the <b>obstacle</b> layers (what the sensors see in real time) and the <b>inflation</b> layer (raises the cost near obstacles according to the robot's footprint, so routes keep their distance). <b>Filters</b> add per-zone rules: no-go areas, speed limits or preferred lanes (e.g. slowing down at a crossing with staff).</t-en></p>
+  <figure class="fig reveal">
+    <div class="fig2">
+      <div><span class="fig-t">a · <t-es>Lo que ve el robot</t-es><t-en>What the robot sees</t-en></span><img src="assets/img/s1-costmap-mapa.webp" width="671" height="378" loading="lazy" decoding="async" alt="Mapa de costes: obstáculos detectados en rojo, rodeados de bandas de color que marcan el inflado" data-alt-en="Costmap: detected obstacles in red, surrounded by coloured bands marking the inflation"></div>
+      <div><span class="fig-t">b · <t-es>La escena real</t-es><t-en>The real scene</t-en></span><img src="assets/img/s1-costmap-foto.webp" width="671" height="381" loading="lazy" decoding="async" alt="Un robot móvil en un pasillo junto a una barandilla curva" data-alt-en="A mobile robot in a corridor next to a curved railing"></div>
+    </div>
+    <figcaption><t-es>Figura 8 de la wiki [6]. Las bandas alrededor de paredes y obstáculos son el inflado: zonas libres, pero caras.</t-es><t-en>Figure 8 from the wiki [6]. The bands around walls and obstacles are the inflation: free areas, but expensive ones.</t-en></figcaption>
+  </figure>
+
+  <h3><t-es>Planificar la ruta: A*</t-es><t-en>Planning the route: A*</t-en></h3>
+  <p class="small"><t-es>La rejilla se ve como un <b>grafo</b>: cada celda libre es un nodo y cada paso a una vecina, una arista con coste. A* guarda una <b>lista abierta</b> (descubiertos, ordenados por f) y una <b>cerrada</b> (ya expandidos); saca siempre el de menor f y, al llegar a la meta, reconstruye la ruta siguiendo los punteros al padre.</t-es><t-en>The grid is seen as a <b>graph</b>: each free cell is a node and each step to a neighbour is an edge with a cost. A* keeps an <b>open list</b> (discovered, ordered by f) and a <b>closed</b> one (already expanded); it always takes the lowest f and, on reaching the goal, rebuilds the route by following the parent pointers.</t-en></p>
+  <div class="card reveal">
+    <div class="formula">f(n) = g(n) + h(n)</div>
+    <div class="formula-legend"><span><b>g(n)</b> <t-es>coste real desde el inicio</t-es><t-en>real cost from the start</t-en></span><span><b>h(n)</b> <t-es>estimación de lo que falta</t-es><t-en>estimate of what's left</t-en></span><span><t-es>Manhattan |Δx| + |Δy| (4 direcciones) · euclídea (con diagonales)</t-es><t-en>Manhattan |Δx| + |Δy| (4 directions) · Euclidean (with diagonals)</t-en></span></div>
+  </div>
+
+  <div class="card astar" id="astar" style="margin-top:14px">
+    <div class="as-ctl">
+      <div><span class="lbl"><t-es>Algoritmo</t-es><t-en>Algorithm</t-en></span>
+        <div class="seg" id="as-alg"><button class="btn sm on" data-a="astar">A*</button><button class="btn sm" data-a="dij"><t-es>Dijkstra (h = 0)</t-es><t-en>Dijkstra (h = 0)</t-en></button><button class="btn sm" data-a="inf"><t-es>h inflada ×3</t-es><t-en>inflated h ×3</t-en></button></div></div>
+      <div><span class="lbl"><t-es>Criterio de coste</t-es><t-en>Cost criterion</t-en></span>
+        <div class="seg" id="as-crit"><button class="btn sm on" data-c="dist"><t-es>Distancia</t-es><t-en>Distance</t-en></button><button class="btn sm" data-c="time"><t-es>Tiempo</t-es><t-en>Time</t-en></button></div></div>
+    </div>
+    <div class="as-grid" id="as-grid" role="img" aria-label="Almacén en rejilla: estanterías, un cruce con operarios, celdas exploradas y la ruta encontrada" data-aria-en="Warehouse grid: shelves, a crossing with staff, explored cells and the route found"></div>
+    <div class="legend as-leg"><span><i class="sw as-sw-rk"></i><t-es>estantería</t-es><t-en>shelf</t-en></span><span><i class="sw as-sw-sl"></i><t-es>cruce con operarios (en «Tiempo», cada paso cuesta ×4)</t-es><t-en>crossing with staff (under “Time”, each step costs ×4)</t-en></span><span><i class="sw as-sw-cl"></i><t-es>expandida</t-es><t-en>expanded</t-en></span><span><i class="sw as-sw-pa"></i><t-es>ruta</t-es><t-en>route</t-en></span></div>
+    <div class="as-st" id="as-st"></div>
+    <p class="msg" id="as-msg" aria-live="polite"></p>
+  </div>
+  <div class="key reveal"><p><t-es><b>Para el examen:</b> con h <b>admisible</b> (nunca sobreestima lo que falta), A* garantiza la ruta óptima y, frente a Dijkstra (h = 0), explora menos. Y «óptima» significa <b>mínimo coste según el criterio fijado</b> (tiempo, zonas lentas, distancia a obstáculos…), no necesariamente la ruta más corta.</t-es><t-en><b>For the exam:</b> with an <b>admissible</b> h (never overestimates what's left), A* guarantees the optimal route and, compared with Dijkstra (h = 0), explores less. And “optimal” means <b>minimum cost under the chosen criterion</b> (time, slow zones, distance from obstacles…), not necessarily the shortest route.</t-en></p></div>
+  <ul class="ticks x small reveal">
+    <li><t-es>Supone un robot <b>puntual y holónomo</b> (sin tamaño, se mueve en cualquier dirección al instante); uno real tiene tamaño y movilidad limitada.</t-es><t-en>It assumes a <b>point-sized, holonomic</b> robot <i class="esx">holónomo</i> (no size, moves in any direction instantly); a real one has a size and limited mobility.</t-en></li>
+    <li><t-es>Más resolución = más nodos que evaluar y guardar en memoria.</t-es><t-en>More resolution = more nodes to evaluate and keep in memory.</t-en></li>
+    <li><t-es>Mapa <b>estático</b> y robot <b>único</b>: si algo se mueve hay que replanificar, y en flotas las rutas independientes pueden bloquearse (→ 03).</t-es><t-en>A <b>static</b> map and a <b>single</b> robot: if something moves you have to replan, and in fleets independent routes can block each other (→ 03).</t-en></li>
+  </ul>
+
+  <h3><t-es>Caso: Locus Robotics, robots que colaboran con operarios</t-es><t-en>Case: Locus Robotics, robots that work with staff</t-en></h3>
+  <div class="locus reveal">
+    <figure class="fig">
+      <img src="assets/img/s1-locus-operario.webp" width="770" height="499" loading="lazy" decoding="async" alt="Operario con chaleco reflectante coge un producto de una estantería junto a un robot Locus con cesta" data-alt-en="A worker in a hi-vis vest picks a product from a shelf next to a Locus robot carrying a tote">
+      <figcaption><t-es>Figura 12. El robot no tiene brazos: la persona coge y escanea el producto.</t-es><t-en>Figure 12. The robot has no arms: the person picks and scans the product.</t-en></figcaption>
+    </figure>
+    <figure class="fig">
+      <div class="paper"><img src="assets/img/s1-locus-patente.webp" width="1000" height="844" loading="lazy" decoding="async" alt="Dibujo de patente: un operario junto a dos estanterías y un robot con una bandeja entre ellas" data-alt-en="Patent drawing: a worker next to two shelving units and a robot with a tray between them"></div>
+      <figcaption><t-es>Figura 10. Dibujo de patente del robot Locus [15].</t-es><t-en>Figure 10. Patent drawing of the Locus robot [15].</t-en></figcaption>
+    </figure>
+  </div>
+  <div class="card reveal">
+    <ul class="ticks small">
+      <li><t-es><b>Percepción:</b> LiDAR (nube de puntos) + odometría + IMU, con SLAM para localizarse, frenar y esquivar. Un <b>mapa semántico</b> le dice qué es cada sitio (columna, estantería, estación de carga) y qué reglas aplicar.</t-es><t-en><b>Perception:</b> LiDAR (point cloud) + odometry + IMU, with SLAM to localise, brake and dodge. A <b>semantic map</b> tells it what each place is (pillar, shelf, charging station) and which rules apply there.</t-en></li>
+      <li><t-es><b>Organización híbrida:</b> en cada robot, ROS + un Nav2 propio (A* sobre la rejilla local para esquivar y no salirse del carril); en el centro, el gestor de flota <b>LocusOne</b>, que elige el robot libre más adecuado y traza las rutas (A* sobre un grafo topológico y semántico).</t-es><t-en><b>Hybrid organisation:</b> on each robot, ROS + its own Nav2 (A* over the local grid to dodge and stay in lane); centrally, the <b>LocusOne</b> fleet manager, which picks the best free robot and plots routes (A* over a topological, semantic graph).</t-en></li>
+      <li><t-es><b>Pruebas:</b> no publica protocolos; usa simulaciones de alta fidelidad para dimensionar la flota antes del despliegue.</t-es><t-en><b>Testing:</b> it doesn't publish protocols; it uses high-fidelity simulations to size the fleet before deployment.</t-en></li>
+    </ul>
+    <ul class="ticks x small">
+      <li><t-es><b>Límites:</b> depende de operarios (sin brazos); láser sucio, residuos o superficies reflectantes → <b>falsas paradas</b> de seguridad; marcadores desgastados o mapas desactualizados → desviaciones; pasillos estrechos o márgenes de seguridad grandes → paradas constantes.</t-es><t-en><b>Limits:</b> it depends on staff (no arms); a dirty laser, debris or reflective surfaces → <b>false safety stops</b>; worn markers or out-of-date maps → deviations; narrow aisles or large safety margins → constant stops.</t-en></li>
+    </ul>
+  </div>
+  <figure class="fig reveal" style="margin-top:14px">
+    <img src="assets/img/s1-locus-flota.webp" width="1280" height="720" loading="lazy" decoding="async" alt="Vista del gestor de flota: plano de un almacén con decenas de pasillos y la ruta de un robot en azul" data-alt-en="Fleet manager view: plan of a warehouse with dozens of aisles and one robot's route in blue">
+    <figcaption><t-es>Figura 11. El gestor de flota: la ruta de un robot (azul) sobre el mapa del almacén [16].</t-es><t-en>Figure 11. The fleet manager: one robot's route (blue) over the warehouse map [16].</t-en></figcaption>
+  </figure>
+  <div class="key reveal"><p><t-es><b>Balance de la navegación clásica:</b> determinista y trazable (se puede explicar cada ruta, clave con personas cerca), óptima con h admisible y modular. Pero asume un mundo casi estático (ciclos de replanificación, esperas), los mapas de alta resolución disparan memoria y CPU, Nav2 es para <b>un</b> robot (la flota necesita un gestor externo, que aun así puede atascarse en pasillos estrechos) y volver a mapear y recalibrar es caro.</t-es><t-en><b>Classical navigation on balance:</b> deterministic and traceable (every route can be explained, which matters with people nearby), optimal with an admissible h, and modular. But it assumes an almost static world (replanning loops, waiting), high-resolution maps push up memory and CPU, Nav2 is for <b>one</b> robot (the fleet needs an external manager, which can still jam in narrow aisles) and remapping and recalibrating are expensive.</t-en></p></div>
+</section>
+
+<!-- ============ 03 FLOTA: MAPF ============ -->
+<section class="sec" id="flota">
+  <header class="sec-h"><span class="sec-n">03</span><div><h2><t-es>Varios robots: el problema MAPF</t-es><t-en>Several robots: the MAPF problem</t-en></h2><div class="tags"><a class="tag" href="#guia">P3</a></div></div></header>
+
+  <p><t-es>Que cada robot planifique como si estuviera solo funciona… hasta que hay decenas. Dos rutas óptimas por separado pueden chocar, y el gestor ya no solo reparte tareas: decide <b>quién cede el paso, quién espera y quién cambia de ruta</b>. Es el <b>MAPF</b> (Multi-Agent Path Finding): dado un grafo y robots con origen y meta, encontrar un camino por robot <b>sin conflictos</b>, a menudo minimizando un coste global.</t-es><t-en>Each robot planning as if it were alone works… until there are dozens. Two routes that are optimal on their own can collide, and the manager no longer just hands out tasks: it decides <b>who gives way, who waits and who reroutes</b>. That's <b>MAPF</b> (Multi-Agent Path Finding): given a graph and robots with a start and a goal, find one path per robot <b>with no conflicts</b>, often minimising a global cost.</t-en></p>
+
+  <div class="g2">
+    <div class="card mini reveal cf-card">
+      <svg viewBox="0 0 200 70" class="cf-svg" aria-hidden="true"><line x1="20" y1="40" x2="180" y2="40" class="cf-e"/><circle cx="20" cy="40" r="7" class="cf-v"/><circle cx="100" cy="40" r="9" class="cf-v hot"/><circle cx="180" cy="40" r="7" class="cf-v"/><path d="M34 28 Q60 14 86 30" class="cf-a r1"/><path d="M166 28 Q140 14 114 30" class="cf-a r2"/><text x="44" y="14" class="cf-t r1">R1</text><text x="140" y="14" class="cf-t r2">R2</text><text x="100" y="66" class="cf-t" text-anchor="middle">t</text></svg>
+      <h4><t-es>Conflicto de vértice</t-es><t-en>Vertex conflict</t-en></h4><p><t-es>Dos robots en el mismo nodo en el mismo instante t.</t-es><t-en>Two robots on the same node at the same time t.</t-en></p></div>
+    <div class="card mini reveal cf-card">
+      <svg viewBox="0 0 200 70" class="cf-svg" aria-hidden="true"><line x1="50" y1="40" x2="150" y2="40" class="cf-e hot"/><circle cx="50" cy="40" r="9" class="cf-v"/><circle cx="150" cy="40" r="9" class="cf-v"/><path d="M56 28 Q100 8 144 28" class="cf-a r1"/><path d="M144 52 Q100 72 56 52" class="cf-a r2"/><text x="40" y="18" class="cf-t r1">R1</text><text x="148" y="68" class="cf-t r2">R2</text></svg>
+      <h4><t-es>Conflicto de arista (intercambio)</t-es><t-en>Edge (swap) conflict</t-en></h4><p><t-es>Dos robots cruzan la misma arista en sentidos opuestos a la vez: se intercambian la posición.</t-es><t-en>Two robots cross the same edge in opposite directions at once: they swap positions.</t-en></p></div>
+  </div>
+  <p class="small"><t-es>La calidad de una solución se mide con un objetivo global: el <b>makespan</b> (cuándo llega el último robot) o la <b>suma de costes</b> (pasos de todos). Encontrar el óptimo es <b>NP-difícil</b> incluso en cuadrículas simples: el espacio de búsqueda crece exponencialmente con los robots, por eso existen solucionadores subóptimos.</t-es><t-en>A solution's quality is measured by a global objective: the <b>makespan</b> (when the last robot arrives) or the <b>sum of costs</b> <i class="esx">suma de costes</i> (everyone's steps). Finding the optimum is <b>NP-hard</b> even on simple grids: the search space grows exponentially with the robots, which is why suboptimal solvers exist.</t-en></p>
+
+  <h3><t-es>Pruébalo: el pasillo con un hueco</t-es><t-en>Try it: the corridor with a gap</t-en></h3>
+  <div class="card corr" id="corr">
+    <div class="seg" id="corr-mode">
+      <button class="btn sm on" data-m="solo"><t-es>1 robot (A*)</t-es><t-en>1 robot (A*)</t-en></button>
+      <button class="btn sm" data-m="indep"><t-es>A* por separado</t-es><t-en>Separate A*</t-en></button>
+      <button class="btn sm" data-m="pp12"><t-es>Priorizada R1 &gt; R2</t-es><t-en>Prioritised R1 &gt; R2</t-en></button>
+      <button class="btn sm" data-m="pp21"><t-es>Priorizada R2 &gt; R1</t-es><t-en>Prioritised R2 &gt; R1</t-en></button>
+      <button class="btn sm" data-m="cbs">CBS</button>
+    </div>
+    <div class="cbs" id="cbs" hidden>
+      <div class="cbs-lv"><button class="cn" data-n="root"><b><t-es>Raíz</t-es><t-en>Root</t-en></b><small><t-es>sin restricciones</t-es><t-en>no constraints</t-en></small><span class="num">7 · ✕</span></button></div>
+      <svg class="cbs-ln lv1" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M50 0 L25 10 M50 0 L75 10"/></svg>
+      <div class="cbs-lv two lv1"><button class="cn" data-n="A"><b>A</b><small><t-es>R1 no puede P2→P3 en t = 2</t-es><t-en>R1 can't P2→P3 at t = 2</t-en></small><span class="num">8 · ✕</span></button><button class="cn" data-n="B"><b>B</b><small><t-es>R2 no puede P3→P2 en t = 2</t-es><t-en>R2 can't P3→P2 at t = 2</t-en></small><span class="num">8 · ✕</span></button></div>
+      <svg class="cbs-ln lv2" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M75 0 L75 10"/></svg>
+      <div class="cbs-lv two lv2"><span></span><button class="cn ok" data-n="B2"><b>B′</b><small><t-es>+ R2 no puede estar en P3 en t = 2</t-es><t-en>+ R2 can't be in P3 at t = 2</t-en></small><span class="num">9 · ✓</span></button></div>
+      <button class="btn sm" id="cbs-next"><t-es>Siguiente paso de CBS ▸</t-es><t-en>Next CBS step ▸</t-en></button>
+    </div>
+    <p class="small corr-goal" id="corr-goal"></p>
+    <div class="cw" id="corr-grid"></div>
+    <div class="tl"><button class="btn sm" id="corr-play" aria-label="Reproducir" data-aria-en="Play">▶</button><input type="range" id="corr-t" min="0" max="5" value="0" aria-label="Instante t" data-aria-en="Time step t"><span class="num tl-v" id="corr-tv">t = 0</span></div>
+    <div class="corr-st" id="corr-st"></div>
+    <p class="msg" id="corr-msg" aria-live="polite"></p>
+  </div>
+
+  <div class="g2" style="margin-top:14px">
+    <div class="card mini reveal"><h4><t-es>Planificación priorizada</t-es><t-en>Prioritised planning</t-en></h4><p><t-es>Se da una prioridad a cada robot y se planifica por turnos: las rutas ya fijadas son <b>obstáculos móviles</b> para los siguientes. Muy rápida (cada robot se planifica una vez), pero <b>subóptima</b> e <b>incompleta</b>: un mal orden convierte un problema con solución en uno irresoluble.</t-es><t-en>Each robot gets a priority and they're planned in turn: routes already fixed are <b>moving obstacles</b> for the next ones. Very fast (each robot is planned once), but <b>suboptimal</b> and <b>incomplete</b>: a bad order turns a solvable problem into an unsolvable one.</t-en></p></div>
+    <div class="card mini reveal"><h4>CBS <small class="muted">(Conflict-Based Search)</small></h4><p><t-es>Dos niveles: el <b>alto</b>, un árbol de conflictos (cada nodo: restricciones + un camino por robot + coste); el <b>bajo</b>, A* por robot respetando sus restricciones. Ante un conflicto crea <b>dos hijos</b> (uno restringe a cada robot) y expande siempre el de menor coste. <b>Completo y óptimo</b> en suma de costes; exponencial en el nº de <b>conflictos</b>, no de robots, pero en zonas densas el árbol se dispara.</t-es><t-en>Two levels: the <b>high</b> level, a conflict tree (each node: constraints + one path per robot + cost); the <b>low</b> level, A* per robot respecting its constraints. On a conflict it creates <b>two children</b> (each constrains one robot) and always expands the cheapest. <b>Complete and optimal</b> in sum of costs; exponential in the number of <b>conflicts</b>, not robots, but in dense areas the tree explodes.</t-en></p></div>
+  </div>
+  <div class="warn reveal"><p><t-es><b>Límites de planificar de forma centralizada:</b> MAPF supone ejecución exacta, mapa conocido y un planificador central. En un almacén real hay retrasos, robots que fallan y pedidos sin fin (<b>lifelong MAPF</b>): hay que recalcular sin parar, algo inviable si planificar tarda segundos o minutos; y escala peor al añadir dinámicas físicas. La planificación <b>sí se adapta replanificando</b>: el problema es hacerlo a tiempo.</t-es><t-en><b>Limits of centralised planning:</b> MAPF assumes exact execution, a known map and a central planner. A real warehouse has delays, robots that break down and never-ending orders (<b>lifelong MAPF</b>): you have to recompute constantly, which isn't feasible if planning takes seconds or minutes; and it scales worse once physical dynamics are added. Planning <b>does adapt by replanning</b>: the problem is doing it in time.</t-en></p></div>
+  <div class="card mini reveal case-c"><h4><t-es>Caso: Ocado, MAPF centralizado a gran escala</t-es><t-en>Case: Ocado, centralised MAPF at scale</t-en></h4><p><t-es>Una rejilla 3D (la <b>colmena</b>, Hive Grid) con miles de robots en la capa superior que recogen cajas y las bajan a las estaciones. Un sistema central ejecuta MAPF y recalcula sin parar las rutas de toda la flota; los robots se orientan con láseres inferiores. Se valida en la operación real, sin benchmarks publicados. Límite: entorno cerrado y control centralizado, así que <b>un fallo central afecta a toda la operación</b>.</t-es><t-en>A 3D grid (the <b>Hive Grid</b> <i class="esx">colmena</i>) with thousands of robots on the top layer picking up crates and lowering them to stations. A central system runs MAPF and constantly recomputes the whole fleet's routes; the robots orient themselves with downward-facing lasers. It's validated in real operations, with no published benchmarks. Limit: a closed environment and centralised control, so <b>a central failure hits the whole operation</b>.</t-en></p></div>
+</section>
+
+<!-- ============ 04 APRENDER ============ -->
+<section class="sec" id="aprender">
+  <header class="sec-h"><span class="sec-n">04</span><div><h2><t-es>Aprender a moverse: refuerzo e imitación</t-es><t-en>Learning to move: reinforcement and imitation</t-en></h2><div class="tags"><a class="tag" href="#guia">P4</a></div></div></header>
+
+  <p><t-es>Alternativa a planificar: una <b>política descentralizada</b>, una función que, dada la <b>observación local</b> de un robot, devuelve su siguiente acción. Ejecutarla es un cálculo rápido por robot y paso, y un cambio que afecta a pocos robots no obliga a replanificar la flota. Pero aprender a coordinarse es difícil: tratar toda la flota como un único agente hace explotar los estados y acciones, y haría falta muchísimos datos.</t-es><t-en>The alternative to planning: a <b>decentralised policy</b>, a function that, given a robot's <b>local observation</b>, returns its next action. Running it is a quick computation per robot and step, and a change affecting a few robots doesn't force the fleet to be replanned. But learning to coordinate is hard: treating the whole fleet as one agent makes the states and actions explode, and would need vast amounts of data.</t-en></p>
+
+  <div class="card reveal primal-c">
+    <h4><t-es>PRIMAL: una política compartida, dos formas de aprender</t-es><t-en>PRIMAL: one shared policy, two ways of learning</t-en></h4>
+    <p class="small"><t-es>Se entrena <b>una única política</b> que se copia en todos los robots; cada uno la ejecuta con su vista local, sin calcular rutas conjuntas y <b>sin comunicarse</b>.</t-es><t-en><b>A single policy</b> is trained and copied onto every robot; each runs it on its local view, without computing joint routes and <b>without communicating</b>.</t-en></p>
+    <div class="g2">
+      <div class="lrn im"><b><t-es>Imitación</t-es><t-en>Imitation</t-en></b><p class="small"><t-es>Copia a un planificador experto centralizado (ODrM*): una base para navegar sin chocar.</t-es><t-en>Copies a centralised expert planner (ODrM*): a baseline for moving without collisions.</t-en></p></div>
+      <div class="lrn rl"><b><t-es>Refuerzo (A3C)</t-es><t-en>Reinforcement (A3C)</t-en></b><p class="small"><t-es>Observa → actúa → recibe una recompensa, y mejora para maximizar la recompensa acumulada. Aprende a ceder el paso y a deshacer atascos que el experto no contemplaba.</t-es><t-en>Observe → act → get a reward, and improve to maximise the cumulative reward. It learns to give way and clear jams the expert didn't handle.</t-en></p></div>
+    </div>
+    <div class="eps-w"><span class="lbl"><t-es>Entrenamiento: el tipo se sortea al empezar cada episodio</t-es><t-en>Training: the type is drawn at random at the start of each episode</t-en></span><div class="eps" id="eps"></div><button class="btn sm" id="eps-new"><t-es>Sortear otra vez</t-es><t-en>Draw again</t-en></button></div>
+    <p class="small muted" style="margin:6px 0 0"><t-es>No son fases sucesivas (primero imitar, luego reforzar): se mezclan al azar. Proporción ilustrativa.</t-es><t-en>They aren't successive phases (imitate first, then reinforce): they're mixed at random. Illustrative proportion.</t-en></p>
+  </div>
+
+  <h3><t-es>El problema del robot egoísta</t-es><t-en>The selfish-robot problem</t-en></h3>
+  <p class="small"><t-es>Si la recompensa solo premia llegar pronto, el robot aprende a llegar y <b>quedarse quieto en su meta</b>, aunque bloquee al resto. Solución: una <b>penalización por bloqueo</b>. En PRIMAL hay bloqueo si otro robot se retrasa <b>10 pasos o más</b> (medido con A* quitando hipotéticamente a cada robot del mapa).</t-es><t-en>If the reward only pays for arriving quickly, the robot learns to arrive and <b>sit still on its goal</b>, even if it blocks the others. The fix is a <b>blocking penalty</b>. In PRIMAL it counts as blocking if another robot is delayed by <b>10 steps or more</b> (measured with A* by hypothetically removing each robot from the map).</t-en></p>
+  <div class="card corr primal" id="primal">
+    <div class="seg" id="pr-mode"><button class="btn sm on" data-m="ego"><t-es>Recompensa egoísta</t-es><t-en>Selfish reward</t-en></button><button class="btn sm" data-m="coop"><t-es>Imitación + penalización por bloqueo</t-es><t-en>Imitation + blocking penalty</t-en></button></div>
+    <p class="small corr-goal"><t-es><b class="r1t">R1</b> ya está en su meta (P3). <b class="r2t">R2</b> está en P2 y va a P5. El recuadro es lo que ve R2 (su ventana local).</t-es><t-en><b class="r1t">R1</b> is already on its goal (P3). <b class="r2t">R2</b> is in P2 heading for P5. The box is what R2 sees (its local window).</t-en></p>
+    <div class="cw" id="pr-grid"></div>
+    <div class="tl"><button class="btn sm" id="pr-play" aria-label="Reproducir" data-aria-en="Play">▶</button><input type="range" id="pr-t" min="0" max="12" value="0" aria-label="Instante t" data-aria-en="Time step t"><span class="num tl-v" id="pr-tv">t = 0</span></div>
+    <p class="msg" id="pr-msg" aria-live="polite"></p>
+  </div>
+
+  <div class="card reveal case-c" style="margin-top:14px"><h4><t-es>Caso: Amazon Robotics y DeepFleet</t-es><t-en>Case: Amazon Robotics and DeepFleet</t-en></h4>
+    <p class="small"><t-es>Desde la compra de Kiva (2012), pasó de «persona a producto» a <b>«producto a persona»</b>: los robots se meten bajo estanterías portátiles (<i>pods</i>), las levantan y las llevan a los operarios. No hay una meta fija: es un bucle continuo (<b>lifelong MAPF</b>). Sensores: códigos en el suelo (robots Kiva) → cámaras y lidar (Proteus); pero los sensores resuelven qué percibe cada robot, no cómo se coordinan miles. Por eso usa una arquitectura <b>híbrida</b>: planificación central + autonomía local para recalcular rápido sin parar el almacén.</t-es><t-en>Since buying Kiva (2012), it moved from “person to goods” to <b>“goods to person”</b>: robots slide under portable shelving units (pods), lift them and carry them to staff. There's no fixed goal: it's a continuous loop (<b>lifelong MAPF</b>). Sensors: floor codes (Kiva robots) → cameras and lidar (Proteus); but sensors solve what each robot perceives, not how thousands coordinate. So it uses a <b>hybrid</b> architecture: central planning + local autonomy, to recompute quickly without stopping the warehouse.</t-en></p>
+    <p class="small"><t-es><b>DeepFleet</b> (2025): modelos fundacionales multiagente, entrenados con datos reales de su flota, que <b>predicen</b> el movimiento futuro (posiciones, estados, acciones) para anticipar cuellos de botella: tiempos de desplazamiento <b>≈10 % menores</b>. Límites: predice, <b>no sustituye</b> la coordinación existente; y, al reflejar cómo funcionan los centros de Amazon, puede generalizar mal a otros almacenes, volúmenes o tareas.</t-es><t-en><b>DeepFleet</b> (2025): multi-agent foundation models, trained on real data from its fleet, that <b>predict</b> future movement (positions, states, actions) to anticipate bottlenecks: travel times <b>≈10% lower</b>. Limits: it predicts, it <b>doesn't replace</b> the existing coordination; and, since it reflects how Amazon's centres work, it may generalise poorly to other warehouses, volumes or tasks.</t-en></p>
+  </div>
+  <div class="key reveal"><p><t-es><b>Para el examen:</b> las políticas aprendidas tienen <b>límites de generalización</b>: son fiables en situaciones parecidas al entrenamiento; si cambian la distribución, la dinámica o las tareas, hay que reentrenar o aparecen conductas imprevistas. Entrenar con más variedad lo reduce, no lo elimina. Y la imitación solo enseña lo que el experto sabe resolver.</t-es><t-en><b>For the exam:</b> learned policies have <b>limited generalisation</b>: they're reliable in situations similar to training; if the layout, dynamics or tasks change, you have to retrain or unexpected behaviour appears. Training on more variety reduces this, it doesn't remove it. And imitation only teaches what the expert can solve.</t-en></p></div>
+</section>
+
+<!-- ============ 05 COMPARAR ============ -->
+<section class="sec" id="comparar">
+  <header class="sec-h"><span class="sec-n">05</span><div><h2><t-es>Planificar, aprender o combinar</t-es><t-en>Plan, learn or combine</t-en></h2><div class="tags"><a class="tag" href="#guia">P5</a></div></div></header>
+
+  <p class="small"><t-es>Elige un criterio. «Planificación» = A* para un robot y CBS o priorizada para la flota; «aprendizaje» = PRIMAL; «combinación» = una arquitectura que usa ambos.</t-es><t-en>Pick a criterion. “Planning” = A* for one robot and CBS or prioritised planning for the fleet; “learning” = PRIMAL; “combining” = an architecture that uses both.</t-en></p>
+  <div class="card crit" id="crit">
+    <div class="seg" id="crit-seg"></div>
+    <div class="crit-cols" id="crit-cols"></div>
+  </div>
+  <div class="g2" style="margin-top:14px">
+    <div class="card mini reveal"><h4><t-es>Generalización</t-es><t-en>Generalisation</t-en></h4><p><t-es>CBS no depende de qué mapas haya visto: funciona en cualquiera, aunque tarde. La política es fiable cerca de su entrenamiento; fuera de él, reentrenar o sorpresas.</t-es><t-en>CBS doesn't depend on which maps it has seen: it works on any, even if slowly. The policy is reliable close to its training; outside it, retraining or surprises.</t-en></p></div>
+    <div class="card mini reveal"><h4><t-es>Seguridad lógica frente a física</t-es><t-en>Logical vs physical safety</t-en></h4><p><t-es><b>Lógica</b> (no chocar ni bloquearse en el plan): el planificador da garantías si se ejecuta tal cual; la política no, aunque la penalización mitiga bucles. <b>Física</b> (con personas cerca): no debe depender de la ruta ni de la política, sino de sensores, frenado y zonas restringidas.</t-es><t-en><b>Logical</b> (no collisions or deadlocks in the plan): the planner gives guarantees if executed exactly; the policy doesn't, though the penalty mitigates loops. <b>Physical</b> (with people nearby): it mustn't depend on the route or the policy, but on sensors, braking and restricted zones.</t-en></p></div>
+  </div>
+
+  <h3><t-es>Pruébalo: ¿qué enfoque encaja?</t-es><t-en>Try it: which approach fits?</t-en></h3>
+  <div class="card choose" id="choose">
+    <div class="ch-rows">
+      <div><span class="lbl"><t-es>Flota</t-es><t-en>Fleet</t-en></span><div class="seg" id="ch-fleet"><button class="btn sm" data-v="one"><t-es>1 robot</t-es><t-en>1 robot</t-en></button><button class="btn sm" data-v="mid"><t-es>Pequeña o mediana</t-es><t-en>Small or medium</t-en></button><button class="btn sm on" data-v="big"><t-es>Grande (cientos–miles)</t-es><t-en>Large (hundreds–thousands)</t-en></button></div></div>
+      <div><span class="lbl"><t-es>Entorno</t-es><t-en>Environment</t-en></span><div class="seg" id="ch-env"><button class="btn sm" data-v="stable"><t-es>Estable y estructurado</t-es><t-en>Stable and structured</t-en></button><button class="btn sm on" data-v="change"><t-es>Con cambios e imprevistos</t-es><t-en>Changing, with surprises</t-en></button></div></div>
+      <div><span class="lbl"><t-es>Prioridad</t-es><t-en>Priority</t-en></span><div class="seg" id="ch-pri"><button class="btn sm on" data-v="guar"><t-es>Garantías y explicabilidad</t-es><t-en>Guarantees and explainability</t-en></button><button class="btn sm" data-v="fast"><t-es>Rapidez y escala</t-es><t-en>Speed and scale</t-en></button></div></div>
+    </div>
+    <div class="ch-out" id="ch-out"></div>
+    <p class="msg" id="ch-msg" aria-live="polite"></p>
+    <p class="muted small" style="margin:0"><t-es>Condiciones tomadas de las conclusiones de la wiki. En cualquier caso, la seguridad física va aparte.</t-es><t-en>Conditions taken from the wiki's conclusions. In every case, physical safety is handled separately.</t-en></p>
+  </div>
+  <div class="key reveal"><p><t-es><b>Para el examen:</b> ningún enfoque domina en todo: la planificación gana en seguridad y explicabilidad; el aprendizaje, en escalabilidad y adaptación a cambios locales. Los casos reales tienden a <b>híbridos</b> (LocusOne + Nav2 en cada robot; Amazon: coordinación central + autonomía local), pero <b>combinar no garantiza automáticamente la optimalidad ni la seguridad física</b>, y suma costes y complejidad.</t-es><t-en><b>For the exam:</b> no approach dominates on everything: planning wins on safety and explainability; learning, on scalability and adapting to local changes. Real cases tend towards <b>hybrids</b> (LocusOne + Nav2 on each robot; Amazon: central coordination + local autonomy), but <b>combining doesn't automatically guarantee optimality or physical safety</b>, and it adds cost and complexity.</t-en></p></div>
+</section>
+
+<!-- ============ 06 EVALUAR ============ -->
+<section class="sec" id="evaluar">
+  <header class="sec-h"><span class="sec-n">06</span><div><h2><t-es>Evaluar un sistema de navegación en una organización</t-es><t-en>Evaluating a navigation system in an organisation</t-en></h2><div class="tags"><a class="tag" href="#guia">P6</a></div></div></header>
+
+  <div class="g3 stagger ev3">
+    <div class="card mini"><h4><t-es>Eficiencia</t-es><t-en>Efficiency</t-en></h4><ul class="ticks small">
+      <li><t-es>Suma de costes y makespan</t-es><t-en>Sum of costs and makespan</t-en></li>
+      <li><t-es>Tiempo de cómputo y latencia para replanificar</t-es><t-en>Compute time and replanning latency</t-en></li>
+      <li><t-es>Tiempos de desplazamiento (DeepFleet: ≈10 % menos)</t-es><t-en>Travel times (DeepFleet: ≈10% less)</t-en></li>
+      <li><t-es>Paradas que frenan el rendimiento (Locus)</t-es><t-en>Stops that drag down throughput (Locus)</t-en></li></ul></div>
+    <div class="card mini"><h4><t-es>Fiabilidad</t-es><t-en>Reliability</t-en></h4><ul class="ticks small">
+      <li><t-es>Tasa de éxito, bloqueos y ciclos de replanificación</t-es><t-en>Success rate, deadlocks and replanning loops</t-en></li>
+      <li><t-es>Recuperaciones (p. ej., AMCL perdido en pasillos repetidos)</t-es><t-en>Recoveries (e.g. AMCL lost in repeated aisles)</t-en></li>
+      <li><t-es>Generalización a otros almacenes, volúmenes o tareas</t-es><t-en>Generalisation to other warehouses, volumes or tasks</t-en></li>
+      <li><t-es>Mantenimiento: mapas, recalibración, marcadores; punto único de fallo (Ocado)</t-es><t-en>Upkeep: maps, recalibration, markers; single point of failure (Ocado)</t-en></li></ul></div>
+    <div class="card mini"><h4><t-es>Seguridad</t-es><t-en>Safety</t-en></h4><ul class="ticks small">
+      <li><t-es>Lógica: sin colisiones ni bloqueos en el plan</t-es><t-en>Logical: no collisions or deadlocks in the plan</t-en></li>
+      <li><t-es>Física, con personas: sensores, frenado y zonas restringidas, independientes</t-es><t-en>Physical, with people: sensors, braking and restricted zones, kept independent</t-en></li>
+      <li><t-es>Filtros de zona (velocidad limitada) y apagado controlado</t-es><t-en>Zone filters (speed limits) and controlled shutdown</t-en></li>
+      <li><t-es>Falsas paradas: seguridad frente a rendimiento</t-es><t-en>False stops: safety vs throughput</t-en></li></ul></div>
+  </div>
+
+  <h3><t-es>Pruébalo: una comparación justa entre CBS y PRIMAL</t-es><t-en>Try it: a fair comparison between CBS and PRIMAL</t-en></h3>
+  <div class="card fair" id="fair">
+    <p class="small" style="margin-bottom:8px"><t-es>Marca lo que mantendrías <b>constante</b>; solo debería cambiar el método.</t-es><t-en>Tick what you'd hold <b>constant</b>; only the method should change.</t-en></p>
+    <div class="fair-chk" id="fair-chk"></div>
+    <p class="msg" id="fair-msg" aria-live="polite"></p>
+  </div>
+
+  <div class="g3 stagger" style="margin-top:14px">
+    <div class="card mini"><h4>Locus</h4><p><t-es>Simulaciones de alta fidelidad para dimensionar la flota; no publica protocolos de ensayo.</t-es><t-en>High-fidelity simulations to size the fleet; it doesn't publish test protocols.</t-en></p></div>
+    <div class="card mini"><h4>Amazon · DeepFleet</h4><p><t-es>Entrenado y evaluado con datos reales de varios centros: posiciones, estados y acciones predichos frente a los reales.</t-es><t-en>Trained and evaluated on real data from several centres: predicted positions, states and actions against the real ones.</t-en></p></div>
+    <div class="card mini"><h4>Ocado</h4><p><t-es>Validación operativa en sus centros reales; sin benchmarks publicados.</t-es><t-en>Operational validation in its real centres; no published benchmarks.</t-en></p></div>
+  </div>
+  <div class="key reveal"><p><t-es><b>Para el examen:</b> los resultados de un caso <b>no se extrapolan</b> sin más (el 10 % de DeepFleet viene de los datos y la forma de trabajar de Amazon). Para decidir hace falta: tamaño y densidad de la flota, frecuencia de imprevistos y pedidos nuevos, latencia aceptable para replanificar, explicabilidad exigida y si un híbrido es viable. Y contar los costes: mapas, calibración y mantenimiento; entrenar y reentrenar; integrar.</t-es><t-en><b>For the exam:</b> one case's results <b>don't simply carry over</b> (DeepFleet's 10% comes from Amazon's data and way of working). To decide you need: fleet size and density, how often surprises and new orders occur, acceptable replanning latency, required explainability and whether a hybrid is feasible. And count the costs: maps, calibration and maintenance; training and retraining; integration.</t-en></p></div>
+</section>
+
+<!-- ============ 07 TRAMPAS ============ -->
+<section class="sec" id="trampas">
+  <header class="sec-h"><span class="sec-n">07</span><div><h2><t-es>Trampas típicas</t-es><t-en>Common pitfalls</t-en></h2><div class="tags"><span class="tag"><t-es>toca para girar</t-es><t-en>tap to flip</t-en></span></div></div></header>
+  <div class="flips">
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«La planificación clásica no es IA: IA es aprender.»</t-es><t-en>“Classical planning isn't AI: AI means learning.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es><b>También es IA:</b> búsqueda informada con heurísticas (A*, CBS).</t-es><t-en><b>It's AI too:</b> informed search with heuristics (A*, CBS).</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Ruta óptima = ruta más corta.»</t-es><t-en>“Optimal route = shortest route.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Minimiza el <b>criterio de coste fijado</b> (tiempo, zonas lentas…), no necesariamente la distancia.</t-es><t-en>It minimises the <b>chosen cost criterion</b> (time, slow zones…), not necessarily distance.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Un plan clásico no se adapta a los cambios.»</t-es><t-en>“A classical plan can't adapt to change.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Se adapta <b>replanificando</b>; el reto es hacerlo a tiempo en flotas grandes.</t-es><t-en>It adapts by <b>replanning</b>; the challenge is doing it in time with large fleets.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Combinar planificación y aprendizaje da lo mejor de ambos, garantizado.»</t-es><t-en>“Combining planning and learning gives the best of both, guaranteed.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>No garantiza <b>optimalidad ni seguridad física</b>, y suma costes e integración.</t-es><t-en>It guarantees neither <b>optimality nor physical safety</b>, and adds cost and integration work.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Una política bien entrenada sirve en cualquier almacén.»</t-es><t-en>“A well-trained policy works in any warehouse.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Fiable cerca de su entrenamiento; fuera, <b>reentrenar</b> o conductas imprevistas.</t-es><t-en>Reliable close to its training; outside it, <b>retraining</b> or unexpected behaviour.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«A* siempre da la ruta óptima.»</t-es><t-en>“A* always gives the optimal route.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Solo con h <b>admisible</b>. Y supone un robot puntual y holónomo en un mapa estático.</t-es><t-en>Only with an <b>admissible</b> h. And it assumes a point-sized, holonomic robot on a static map.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«Basta con contar las vueltas de las ruedas.»</t-es><t-en>“Counting wheel turns is enough.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>La <b>deriva</b> se acumula: hacen falta sensores y SLAM o AMCL.</t-es><t-en><b>Drift</b> accumulates: you need sensors plus SLAM or AMCL.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«AMCL construye el mapa.»</t-es><t-en>“AMCL builds the map.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Lo <b>usa</b> para localizarse con partículas; el mapa lo hace SLAM.</t-es><t-en>It <b>uses</b> it to localise with particles; SLAM builds the map.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«CBS es exponencial en el número de robots.»</t-es><t-en>“CBS is exponential in the number of robots.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>En el número de <b>conflictos</b>: por eso sufre en zonas densas.</t-es><t-en>In the number of <b>conflicts</b>: that's why it struggles in dense areas.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«La priorizada encuentra solución siempre que exista.»</t-es><t-en>“Prioritised planning finds a solution whenever one exists.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Es <b>incompleta</b>: un mal orden deja sin solución un problema resoluble.</t-es><t-en>It's <b>incomplete</b>: a bad order leaves a solvable problem unsolved.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«PRIMAL: primero imitación, después refuerzo.»</t-es><t-en>“PRIMAL: imitation first, then reinforcement.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es>Se <b>sortea en cada episodio</b>: no son fases sucesivas.</t-es><t-en>It's <b>drawn at random each episode</b>: they aren't successive phases.</t-en></p></div></div></button>
+    <button class="flip"><div class="flip-in"><div class="face front"><small><t-es>Mito</t-es><t-en>Myth</t-en></small><p><t-es>«DeepFleet planifica las rutas, y su 10 % vale en cualquier almacén.»</t-es><t-en>“DeepFleet plans the routes, and its 10% applies to any warehouse.”</t-en></p><span class="hint"><t-es>↻ girar</t-es><t-en>↻ flip</t-en></span></div><div class="face back"><small><t-es>Realidad</t-es><t-en>Reality</t-en></small><p><t-es><b>Predice</b> movimientos; no sustituye la coordinación ni generaliza sin más.</t-es><t-en>It <b>predicts</b> movement; it doesn't replace coordination or simply generalise.</t-en></p></div></div></button>
+  </div>
+</section>
+
+<!-- ============ 08 QUIZ ============ -->
+<section class="sec" id="quiz">
+  <header class="sec-h"><span class="sec-n">08</span><div><h2><t-es>Ponte a prueba</t-es><t-en>Test yourself</t-en></h2><div class="tags"><span class="tag"><t-es>las opciones se barajan cada vez</t-es><t-en>options are shuffled each time</t-en></span></div></div></header>
+  <div id="quiz-host"></div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <t-es>Basado en la wiki del seminario 01 y las preguntas guía del profesorado. Las imágenes son figuras de la wiki (1, 2, 8, 10, 11 y 12); los ejemplos interactivos son ilustrativos. No hace falta memorizar nombres de plugins ni cifras, sí qué hace cada técnica, sus garantías y sus límites.</t-es><t-en>Based on the seminar 01 wiki and the teaching staff's guiding questions. The images are figures from the wiki (1, 2, 8, 10, 11 and 12); the interactive examples are illustrative. You don't need to memorise plugin names or figures, but you do need what each technique does, its guarantees and its limits.</t-en>
+</footer>
+
+<script src="assets/site.js?v=8"></script>
+<script src="assets/s1.js?v=8"></script>
+</body>
+</html>
