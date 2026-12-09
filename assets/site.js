@@ -8,7 +8,7 @@
     { id: "s2", t: "Enjambre y MAS deliberativos", en: "Swarms and deliberative MAS" },
     { id: "s3", t: "Generación de código con IA", en: "AI code generation", ready: true },
     { id: "s4", t: "Actividades (HAR) y emociones", en: "Activities (HAR) and emotions", ready: true },
-    { id: "s5", t: "Modelos multimodales y generativos", en: "Multimodal and generative models" },
+    { id: "s5", t: "Modelos multimodales y generativos", en: "Multimodal and generative models", ready: true },
     { id: "s6", t: "IA explicable y auditoría", en: "Explainable AI and auditing", ready: true },
     { id: "s7", t: "Sistemas RAG", en: "RAG systems", ready: true },
     { id: "s8", t: "Aprendizaje federado y privacidad", en: "Federated learning and privacy", ready: true }
