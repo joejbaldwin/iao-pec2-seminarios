@@ -5,7 +5,7 @@
   // Lista de seminarios: añade ready:true cuando su página exista.
   var SEMINARS = [
     { id: "s1", t: "IA y robótica autónoma", en: "AI and autonomous robotics", ready: true },
-    { id: "s2", t: "Enjambre y MAS deliberativos", en: "Swarms and deliberative MAS" },
+    { id: "s2", t: "Enjambre y MAS deliberativos", en: "Swarms and deliberative MAS", ready: true },
     { id: "s3", t: "Generación de código con IA", en: "AI code generation", ready: true },
     { id: "s4", t: "Actividades (HAR) y emociones", en: "Activities (HAR) and emotions", ready: true },
     { id: "s5", t: "Modelos multimodales y generativos", en: "Multimodal and generative models", ready: true },
